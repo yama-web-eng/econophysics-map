@@ -1,0 +1,17 @@
+{
+  "name": "経済・社会物理学 ― 学問俯瞰マップ",
+  "short_name": "学問マップ",
+  "description": "経済物理学・社会物理学の学問俯瞰マップ（説明・アウトリーチ用）",
+  "lang": "ja",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08090c",
+  "theme_color": "#08090c",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

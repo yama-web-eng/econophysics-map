@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08090c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="学問マップ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>経済・社会物理学 ― 学問俯瞰マップ</title>
+<style>
+:root{
+  --bg:#0b0d11; --bg2:#10131a; --panel:#12161d; --panel2:#171c25;
+  --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.18);
+  --text:#e9e6df; --muted:#9aa1ad; --dim:#6b7280;
+  --amber:#e3b15c; --amber-soft:rgba(227,177,92,.14);
+  --teal:#6cc4c0; --teal-soft:rgba(108,196,192,.14);
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Source Han Serif JP",Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP","Meiryo",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:#0b0d11}
+button,.node,.qcard{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body{margin:0;background:radial-gradient(1200px 700px at 30% -10%,#151a24 0%,var(--bg) 60%);color:var(--text);font-family:var(--sans);line-height:1.8;letter-spacing:.02em;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:6px}
+
+/* header */
+header.top{position:sticky;top:0;z-index:20;background:rgba(11,13,17,.97);border-bottom:1px solid var(--line)}
+.top-in{max-width:1480px;margin:0 auto;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;line-height:1.35}
+.brand .k{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--amber);text-transform:uppercase}
+.brand .t{font-family:var(--serif);font-size:20px;letter-spacing:.06em}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{background:none;border:0;padding:8px 16px;font-size:14px;color:var(--muted);border-radius:999px;position:relative;transition:color .25s,background .25s}
+nav.tabs button:hover{color:var(--text);background:rgba(255,255,255,.05)}
+nav.tabs button[aria-selected="true"]{color:var(--text);background:rgba(255,255,255,.08)}
+nav.tabs button[aria-selected="true"]::after{content:"";position:absolute;left:16px;right:16px;bottom:3px;height:1px;background:var(--amber)}
+
+main{max-width:1480px;margin:0 auto;padding:28px}
+.view{display:none}
+.view.on{display:block;animation:fade .5s ease}
+@keyframes fade{from{opacity:.5;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+h1.lead{font-family:var(--serif);font-weight:500;font-size:clamp(22px,3vw,34px);letter-spacing:.06em;margin:4px 0 6px;line-height:1.5}
+p.sub{margin:0 0 22px;color:var(--muted);font-size:14px;max-width:62em}
+
+/* map */
+.mapgrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(360px,1fr);gap:24px;align-items:start}
+.mapbox{position:relative;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,0));overflow:hidden}
+.mapscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+svg#map{display:block;width:100%;height:auto}
+.legend{display:flex;gap:18px;flex-wrap:wrap;padding:10px 18px 14px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+.legend i{display:inline-block;width:22px;height:0;border-top:1px solid var(--line2);vertical-align:middle;margin-right:7px}
+.legend i.d{border-top-style:dashed}
+.legend i.p{width:7px;height:7px;border:0;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal)}
+
+.node{cursor:pointer;outline:none}
+.node circle.c{fill:#141922;stroke:rgba(255,255,255,.32);stroke-width:1.2;transition:stroke .3s,fill .3s}
+.node.core circle.c{fill:#181e29;stroke:var(--text);stroke-width:1.4}
+.node:hover circle.c,.node:focus-visible circle.c{stroke:var(--text)}
+.node.sel circle.c{stroke:var(--amber);stroke-width:2;fill:#1d222c}
+.node .dot{fill:rgba(255,255,255,.55)}
+.node.sel .dot{fill:var(--amber)}
+.node text{fill:var(--text);font-family:var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;pointer-events:auto;cursor:pointer}
+.node text.en{fill:var(--muted);font-size:10.5px;letter-spacing:.08em}
+.node.core text.main{font-family:var(--serif);font-size:19px;letter-spacing:.1em}
+.node.core text{stroke:none}
+.node text.main{font-size:13px}
+.node.area text.main{font-size:14px;font-weight:600}
+.node.star circle.c{stroke:var(--amber)}
+.pulse{fill:none;stroke:var(--amber);stroke-width:1.2}
+.badge-svg rect{fill:rgba(227,177,92,.12);stroke:var(--amber);stroke-width:1}
+.badge-svg text{fill:var(--amber);font-size:11.5px;letter-spacing:.08em;stroke:none;font-weight:600}
+.edge{fill:none;stroke:rgba(255,255,255,.24);stroke-width:1;transition:stroke .3s,opacity .3s,stroke-width .3s}
+.edge.rel{stroke-dasharray:3 6;animation:dash 2.6s linear infinite;stroke:rgba(108,196,192,.38)}
+.edge.dlg{stroke-dasharray:2 5;stroke:rgba(255,255,255,.22)}
+@keyframes dash{to{stroke-dashoffset:-18}}
+.edge.act{stroke:var(--amber);stroke-width:1.5;opacity:1}
+.edge.rel.act{stroke:var(--teal)}
+.dim .edge:not(.act){opacity:.5}
+.dim .node:not(.near):not(.sel){opacity:.5}
+.node{transition:opacity .3s}
+.ptc{fill:var(--teal)}
+
+/* panel */
+.panel{scroll-margin-top:150px;position:sticky;top:84px;border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:26px 26px 22px;max-height:calc(100vh - 108px);overflow:auto;-webkit-overflow-scrolling:touch}
+.panel .ptag{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+.panel h2{font-family:var(--serif);font-weight:500;font-size:26px;line-height:1.4;margin:6px 0 2px;letter-spacing:.05em}
+.panel .en{font-size:12.5px;color:var(--muted);letter-spacing:.06em;font-family:var(--mono)}
+.badge{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:3px 12px;border:1px solid var(--amber);border-radius:999px;color:var(--amber);font-size:12px;letter-spacing:.08em;background:var(--amber-soft)}
+.toggle{display:flex;margin:20px 0 6px;border:1px solid var(--line2);border-radius:999px;padding:3px;position:relative;background:#0e1117}
+.toggle button{flex:1;position:relative;z-index:1;background:none;border:0;padding:8px 10px;font-size:13px;color:var(--muted);transition:color .3s;border-radius:999px}
+.toggle button[aria-pressed="true"]{color:#14100a;font-weight:600}
+.toggle .thumb{position:absolute;top:3px;bottom:3px;width:calc(50% - 3px);left:3px;border-radius:999px;background:var(--amber);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.toggle[data-m="exp"] .thumb{transform:translateX(100%);background:var(--teal)}
+.pbody{margin-top:14px;animation:fade .45s ease}
+.pbody p{margin:0 0 14px;font-size:14.5px}
+.pbody .lead{font-size:15.5px;font-family:var(--serif);line-height:1.95}
+.analogy{border-left:2px solid var(--amber);padding:2px 0 2px 16px;margin:16px 0;color:#d6d2c8;font-size:14px}
+.analogy b{display:block;font-size:11px;letter-spacing:.14em;color:var(--amber);font-weight:500;margin-bottom:2px}
+.pbody ul{margin:6px 0 16px;padding-left:1.2em;font-size:14px;color:#cfcbc2}
+.pbody li{margin:3px 0}
+.note{font-size:12.5px;color:var(--muted);border:1px dashed var(--line2);border-radius:10px;padding:8px 12px;margin:12px 0}
+.pbody.exp .lead{font-family:var(--sans);font-size:14.5px}
+.eq{font-family:"STIX Two Math","Cambria Math",var(--serif);font-size:15.5px;background:#0d1016;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;overflow-x:auto;color:#f1eee6;line-height:1.9}
+.eq .cap{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.1em;color:var(--teal);margin-bottom:2px}
+.eq sub,.eq sup{font-size:.7em;line-height:0}
+.kws{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.kws span{font-family:var(--mono);font-size:11.5px;padding:2px 10px;border:1px solid var(--line2);border-radius:999px;color:var(--muted)}
+.refs{font-size:11.5px;color:var(--dim);margin-top:14px;line-height:1.7}
+.refs b{color:var(--muted);font-weight:500;letter-spacing:.1em}
+.lim{font-size:12.5px;color:#d8c9a6;background:var(--amber-soft);border-radius:10px;padding:9px 13px;margin:12px 0}
+.related{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.related h4{margin:0 0 8px;font-size:11px;letter-spacing:.16em;color:var(--dim);font-weight:500}
+.related button{margin:0 6px 6px 0;padding:4px 12px;border:1px solid var(--line2);background:none;border-radius:999px;font-size:12.5px;color:var(--muted);transition:all .25s}
+.related button:hover{color:var(--text);border-color:var(--amber);transform:translateY(-1px)}
+.panel h5{margin:18px 0 6px;font-size:12px;letter-spacing:.14em;color:var(--teal);font-weight:500}
+table.cmp{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0}
+table.cmp th:first-child,table.cmp td:first-child{white-space:nowrap}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;line-height:1.6}
+table.cmp th{background:#0d1016;color:var(--muted);font-weight:500}
+
+/* widgets */
+.widget{margin:16px 0;border:1px solid var(--line);border-radius:12px;background:#0d1016;padding:14px}
+.widget .wt{font-size:12px;letter-spacing:.1em;color:var(--teal);margin-bottom:8px}
+.widget svg{width:100%;height:auto;display:block}
+.widget canvas{width:100%;max-width:320px;height:auto;image-rendering:pixelated;border-radius:6px;display:block;margin:0 auto;border:1px solid var(--line)}
+.wctrl{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.wctrl input[type=range]{flex:1;min-width:120px;accent-color:var(--amber)}
+.wctrl output{font-family:var(--mono);color:var(--text);min-width:3.6em;text-align:right}
+.wctrl button{background:none;border:1px solid var(--line2);border-radius:999px;padding:3px 12px;font-size:12px;color:var(--muted)}
+.wctrl button.on{color:var(--text);border-color:var(--amber)}
+.wctrl button:hover{color:var(--text);border-color:var(--amber)}
+.wcap{font-size:11.5px;color:var(--dim);margin-top:8px;line-height:1.7}
+.wread{font-size:12.5px;color:#d6d2c8;margin-top:6px}
+svg .ax{stroke:rgba(255,255,255,.25);stroke-width:1}
+svg .gr{stroke:rgba(255,255,255,.06);stroke-width:1}
+svg text.tk{fill:var(--muted);font-size:10px;font-family:var(--mono)}
+svg text.lb{fill:var(--muted);font-size:10.5px}
+
+/* chips (mobile) */
+.chips{display:none;padding:12px 14px;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line)}
+.chips button{background:none;border:1px solid var(--line2);border-radius:999px;padding:4px 12px;font-size:12.5px;color:var(--muted)}
+.chips button.sel{border-color:var(--amber);color:var(--amber)}
+
+/* FAQ */
+.faq{display:grid;grid-template-columns:minmax(280px,.8fr) minmax(0,1.4fr);gap:24px;align-items:start}
+.qfilter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.qfilter button{background:none;border:1px solid var(--line2);border-radius:999px;padding:5px 14px;font-size:13px;color:var(--muted);transition:all .25s}
+.qfilter button:hover{color:var(--text)}
+.qfilter button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber);background:var(--amber-soft)}
+.qcard .aud{float:right;font-size:11px;color:var(--dim);letter-spacing:.06em}
+.qlist{display:flex;flex-direction:column;gap:12px}
+.qcard{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:18px 20px;transition:transform .3s,border-color .3s,background .3s;position:relative}
+.qcard:hover{transform:translateX(4px);border-color:var(--line2)}
+.qcard .n{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:.16em}
+.qcard .q{display:block;font-family:var(--serif);font-size:17px;line-height:1.7;margin-top:2px}
+.qcard[aria-selected="true"]{border-color:var(--amber);background:var(--panel2)}
+.qcard[aria-selected="true"]::after{content:"→";position:absolute;right:18px;top:50%;transform:translateY(-50%);color:var(--amber)}
+.acard{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:30px 32px;animation:fade .5s ease;position:sticky;top:90px}
+.acard .one{font-family:var(--serif);font-size:clamp(19px,2.2vw,25px);line-height:1.8;letter-spacing:.04em;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:6px}
+.acard h4{font-size:11px;letter-spacing:.18em;color:var(--teal);font-weight:500;margin:22px 0 6px}
+.acard ul{margin:0;padding-left:1.2em;font-size:14.5px}
+.acard li{margin:6px 0}
+.acard p{margin:0;font-size:14.5px}
+.acard blockquote{margin:0;padding:12px 18px;border-left:2px solid var(--amber);background:var(--amber-soft);border-radius:0 10px 10px 0;font-family:var(--serif);font-size:15.5px;line-height:1.9}
+.acard .care{font-size:12.5px;color:var(--muted);border:1px dashed var(--line2);border-radius:10px;padding:9px 13px;margin-top:20px}
+
+/* workflow */
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;position:relative}
+.step{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:24px 24px 22px;position:relative;transition:transform .35s,border-color .35s}
+.step:hover{transform:translateY(-4px);border-color:var(--line2)}
+.step .no{font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:var(--amber)}
+.step h3{font-family:var(--serif);font-weight:500;font-size:21px;margin:4px 0 2px;letter-spacing:.05em}
+.step .sh{font-size:12.5px;color:var(--muted);margin-bottom:12px}
+.step svg.ic{width:100%;height:120px;margin:6px 0 10px;display:block}
+.step p{font-size:14.5px;margin:0 0 12px}
+.step dl{margin:0;font-size:13px}
+.step dt{font-size:10.5px;letter-spacing:.16em;color:var(--teal);margin-top:10px}
+.step dd{margin:2px 0 0;color:#cfcbc2}
+.step:not(:last-child)::after{content:"";position:absolute;right:-21px;top:56px;width:22px;height:1px;background:var(--line2)}
+.loopnote{margin-top:22px;border:1px dashed var(--line2);border-radius:14px;padding:14px 18px;font-size:14px;color:#cfcbc2;display:flex;gap:12px;align-items:flex-start}
+.loopnote b{color:var(--amber);font-weight:500;white-space:nowrap}
+@keyframes scan{0%{transform:translateX(0)}100%{transform:translateX(150px)}}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes draw{from{stroke-dashoffset:300}to{stroke-dashoffset:0}}
+.scan{animation:scan 3.4s ease-in-out infinite alternate}
+.ag{animation:blink 2.4s ease-in-out infinite}
+.dr{stroke-dasharray:300;animation:draw 3.6s ease-in-out infinite alternate}
+
+/* limits */
+.lims{max-width:880px}
+.lims section{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:22px 26px;margin-bottom:16px}
+.lims h3{margin:0 0 6px;font-family:var(--serif);font-weight:500;font-size:18px;letter-spacing:.05em}
+.lims p,.lims li{font-size:14.5px}
+.lims ul{padding-left:1.2em;margin:6px 0 0}
+.lims .refs{margin-top:12px}
+
+footer{max-width:1480px;margin:10px auto 40px;padding:0 28px;font-size:12px;color:var(--dim)}
+
+@media (max-width:1100px){
+  .mapgrid{grid-template-columns:1fr}
+  .panel{position:static;max-height:none}
+  .faq{grid-template-columns:1fr}
+  .acard{position:static}
+  .flow{grid-template-columns:1fr}
+  .step:not(:last-child)::after{display:none}
+}
+@media (max-width:720px){
+  main{padding:18px 14px}
+  .top-in{padding:10px 14px}
+  .brand .t{font-size:17px}
+  svg#map{min-width:780px}
+  .node text.main{font-size:15px}
+  .node.area text.main{font-size:15.5px}
+  .node text.en{display:none}
+  nav.tabs{flex-wrap:nowrap;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+  nav.tabs button{white-space:nowrap}
+  h1.lead br{display:none}
+  .chips{display:flex}
+  .panel{padding:20px 18px}
+  .acard{padding:22px 20px}
+  nav.tabs button{padding:7px 11px;font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+/* ---- deck / slides ---- */
+.start{margin:-6px 0 20px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:14px;color:#cfcbc2;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.start b{color:var(--amber);font-weight:500;letter-spacing:.08em;font-size:12px}
+.start button,.deckbtn{background:var(--amber);color:#14100a;border:0;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;transition:transform .25s}
+.start button:hover,.deckbtn:hover{transform:translateY(-1px)}
+.deckbtn{display:block;width:100%;margin:16px 0 0;padding:11px 16px;font-size:14px;background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber)}
+.deckbtn:hover{background:var(--amber);color:#14100a}
+#deck{position:fixed;inset:0;z-index:50;background:#080a0d;display:none;flex-direction:column;overflow:auto}
+#deck.on{display:flex}
+.dk-h{display:flex;align-items:center;gap:14px;padding:14px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#080a0d;z-index:2}
+.dk-h #dk-title{font-family:var(--serif);font-size:16px;letter-spacing:.06em;flex:1}
+.dk-h #dk-count{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.dk-h button{background:none;border:1px solid var(--line2);border-radius:999px;width:36px;height:36px;font-size:16px;color:var(--muted)}
+.dk-h button:hover{color:var(--text);border-color:var(--amber)}
+.dk-body{flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px;align-items:center;max-width:1280px;width:100%;margin:0 auto;padding:28px 28px 12px}
+.dk-vis{min-width:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:18px;min-height:280px}
+.dk-vis .widget{border:0;background:none;padding:0;margin:0}
+.dk-txt .k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--amber);text-transform:uppercase}
+.dk-txt h2{font-family:var(--serif);font-weight:500;font-size:clamp(24px,3vw,36px);line-height:1.5;margin:6px 0 14px;letter-spacing:.04em}
+.dk-txt .p{font-size:clamp(16px,1.5vw,19px);line-height:2;color:#e1ded6}
+.dk-txt .p ul{padding-left:1.2em;margin:6px 0}
+.dk-txt .p li{margin:6px 0}
+.dk-txt .dnote{margin-top:16px;font-size:12.5px;color:var(--muted);border-left:2px solid var(--line2);padding-left:12px}
+.dk-f{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 24px 22px;max-width:1280px;width:100%;margin:0 auto}
+.dk-f button{background:none;border:1px solid var(--line2);border-radius:999px;padding:9px 22px;font-size:14px;color:var(--text);transition:all .25s}
+.dk-f button:hover:not(:disabled){border-color:var(--amber);color:var(--amber)}
+.dk-f button:disabled{opacity:.3;cursor:default}
+.dk-f #dk-next{background:var(--amber);color:#14100a;border-color:var(--amber);font-weight:600}
+.dk-f #dk-next:hover{color:#14100a;filter:brightness(1.1)}
+#dk-dots{display:flex;gap:8px}
+#dk-dots i{width:8px;height:8px;border-radius:50%;background:var(--line2);transition:all .3s;cursor:pointer}
+#dk-dots i.on{background:var(--amber);transform:scale(1.4)}
+canvas.dkc{width:100%;max-width:440px;height:auto;display:block;margin:0 auto;background:#0d1016;border:1px solid var(--line);border-radius:10px}
+canvas.dkc.px{image-rendering:pixelated;max-width:360px}
+.mini3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mini3>div{border:1px solid var(--line);border-radius:12px;padding:14px 10px;text-align:center;font-size:13px;background:#0d1016}
+.mini3 .big{font-size:30px;display:block;margin-bottom:4px}
+.stepv{display:flex;flex-direction:column;gap:10px}
+.stepv>div{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#0d1016}
+.stepv b{font-family:var(--mono);color:var(--amber);font-size:12px;letter-spacing:.1em}
+.stepv span{font-size:14px}
+.bigq{font-family:var(--serif);font-size:clamp(18px,2vw,24px);line-height:2;color:#e9e6df;text-align:center;padding:20px 8px}
+.jump{display:flex;flex-direction:column;gap:10px}
+.jump button{text-align:left;background:#0d1016;border:1px solid var(--line2);border-radius:12px;padding:12px 16px;font-size:15px;color:var(--text);transition:all .25s}
+.jump button:hover{border-color:var(--amber);color:var(--amber)}
+/* slides tab */
+.deckcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.dcard{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:24px;text-align:left;transition:transform .3s,border-color .3s;display:flex;flex-direction:column;gap:6px}
+.dcard:hover{transform:translateY(-4px);border-color:var(--amber)}
+.dcard .m{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--amber)}
+.dcard h3{font-family:var(--serif);font-weight:500;font-size:21px;margin:2px 0;line-height:1.5}
+.dcard p{margin:0;font-size:14px;color:#cfcbc2}
+.dcard .go{margin-top:10px;font-size:13px;color:var(--amber)}
+/* glossary */
+.gtools{display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap;align-items:center}
+.gtools input{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line2);border-radius:999px;padding:10px 18px;color:var(--text);font:inherit;font-size:14px}
+.gtools input::placeholder{color:var(--dim)}
+.gwrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:28px;align-items:start}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.gitem{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px 16px}
+.gitem h4{margin:0;font-size:15px;font-family:var(--serif);font-weight:500;letter-spacing:.04em}
+.gitem h4 small{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-left:8px;letter-spacing:.04em}
+.gitem p{margin:4px 0 0;font-size:13.5px;color:#cfcbc2;line-height:1.8}
+.tl{position:sticky;top:90px;border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:20px 22px}
+.tl h3{margin:0 0 10px;font-family:var(--serif);font-weight:500;font-size:18px}
+.tl ol{list-style:none;margin:0;padding:0 0 0 14px;border-left:1px solid var(--line2)}
+.tl li{position:relative;margin:0 0 12px;padding-left:12px;font-size:13px;line-height:1.7;color:#cfcbc2}
+.tl li::before{content:"";position:absolute;left:-19px;top:8px;width:8px;height:8px;border-radius:50%;background:var(--amber)}
+.tl li b{display:block;font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:.1em;font-weight:500}
+@media (max-width:1100px){.dk-body{grid-template-columns:1fr;gap:18px;padding:18px 16px 8px}.gwrap{grid-template-columns:1fr}.tl{position:static}}
+@media (max-width:720px){.dk-h{padding:10px 14px}.dk-f{padding:10px 14px 18px}.dk-f button{padding:9px 16px}.mini3{grid-template-columns:1fr}.dk-vis{padding:12px}}
+
+</style>
+</head>
+<body>
+<noscript><p style="padding:24px;color:#e9e6df">JavaScriptが無効です。有効にしてから開き直してください。</p></noscript>
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><span class="k">Econophysics &amp; Sociophysics</span><span class="t">学問俯瞰マップ</span></div>
+    <nav class="tabs" role="tablist" aria-label="表示の切り替え">
+      <button role="tab" aria-selected="true" data-v="map">学問マップ</button>
+      <button role="tab" aria-selected="false" data-v="slides">スライドで学ぶ</button>
+      <button role="tab" aria-selected="false" data-v="faq">よくある疑問</button>
+      <button role="tab" aria-selected="false" data-v="flow">普段の作業</button>
+      <button role="tab" aria-selected="false" data-v="lim">位置づけと限界</button>
+      <button role="tab" aria-selected="false" data-v="gloss">用語と年表</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="view on" id="v-map" role="tabpanel">
+  <div class="start"><b>はじめての方へ</b><span>まず3分のスライドで全体像をつかめます。</span><button data-deck="core">▶ 入門スライドを見る</button></div>
+  <h1 class="lead">多数の人間が相互作用して生まれる現象を、<br>物理学とデータで読み解く。</h1>
+  <p class="sub">ノード（丸）をタップすると、右（スマートフォンでは下）に解説が出ます。パネル内のスイッチで「一般向け翻訳」と「専門」を切り替えられます。</p>
+  <div class="mapgrid">
+    <div class="mapbox" id="mapbox">
+      <div class="mapscroll"><svg id="map" viewBox="0 0 1100 840" role="group" aria-label="学問領域のネットワーク図"></svg></div>
+      <nav class="chips" id="chips" aria-label="領域の一覧"></nav>
+      <div class="legend">
+        <span><i></i>包含・構成の関係</span>
+        <span><i class="d"></i>手法・概念のつながり</span>
+        <span><i class="p"></i>データ・知見の流れ（イメージ）</span>
+      </div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+</section>
+
+<section class="view" id="v-faq" role="tabpanel">
+  <h1 class="lead">よくある疑問と、その答え。</h1>
+  <p class="sub">「それって何の役に立つの？」は、いちばん自然で、いちばん大事な問いです。質問を選ぶと、事実と視点の整理が表示されます。「誰に聞かれやすいか」で絞り込めます。</p>
+  <div class="faq">
+    <div><div class="qfilter" id="qfilter" role="group" aria-label="質問を絞り込む"></div><div class="qlist" id="qlist" role="tablist" aria-orientation="vertical"></div></div>
+    <article class="acard" id="acard" aria-live="polite"></article>
+  </div>
+</section>
+
+<section class="view" id="v-flow" role="tabpanel">
+  <h1 class="lead">普段、何をしているのか。</h1>
+  <p class="sub">研究は「観察 → 仮想実験 → 理論構築」の3ステップを、何度も往復する作業です。</p>
+  <div class="flow" id="flow"></div>
+  <div class="loopnote"><b>↺ 往復する</b><span>理論から出てきた予測は、新しいデータで検証します。合わなければ仮想実験や理論をやり直し、①に戻ります。この往復が研究の大部分です。</span></div>
+</section>
+
+<section class="view" id="v-lim" role="tabpanel">
+  <h1 class="lead">この分野の位置づけと限界。</h1>
+  <p class="sub">強みだけでなく限界も知っておくと、鋭い質問にも誠実に答えられ、説明の信頼が増します。</p>
+  <div class="lims" id="lims"></div>
+</section>
+<section class="view" id="v-slides" role="tabpanel">
+  <h1 class="lead">スライドで、やさしく学ぶ。</h1>
+  <p class="sub">はじめての方向けです。動く図をさわりながら、1枚ずつ読み進められます。矢印キー、画面のボタン、スマホなら左右のスワイプで進めます。</p>
+  <div class="deckcards" id="deckcards"></div>
+</section>
+
+<section class="view" id="v-gloss" role="tabpanel">
+  <h1 class="lead">用語ミニ辞典と年表。</h1>
+  <p class="sub">出てきた言葉が分からなくなったら、ここで調べられます。説明は、正確さよりも「まずイメージをつかむ」ことを優先した要約です。</p>
+  <div class="gtools"><input id="gq" type="search" placeholder="言葉を検索（例：べき乗則、ボラティリティ）" aria-label="用語を検索"></div>
+  <div class="gwrap"><div class="glist" id="glist"></div><aside class="tl" id="tl"></aside></div>
+</section>
+
+</main>
+<div id="deck" role="dialog" aria-modal="true" aria-label="スライドショー">
+  <div class="dk-h"><span id="dk-title"></span><span id="dk-count"></span><button id="dk-x" aria-label="閉じる">✕</button></div>
+  <div class="dk-body"><div class="dk-vis" id="dk-vis"></div><div class="dk-txt" id="dk-txt"></div></div>
+  <div class="dk-f"><button id="dk-prev">← 戻る</button><div id="dk-dots"></div><button id="dk-next">次へ →</button></div>
+</div>
+<footer>この画面は学習・説明用の要約です。グラフはすべて<b>模式図・簡易シミュレーション</b>であり、実データではありません。出典は各パネルの末尾に示しています。</footer>
+
+<script>
+"use strict";
+(function(){function show(m){try{var d=document.getElementById("errbox");if(!d){d=document.createElement("div");d.id="errbox";d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#3a1218;color:#ffd9d9;border:1px solid #a33;border-radius:10px;padding:10px 12px;font:12px/1.5 monospace;white-space:pre-wrap;max-height:40vh;overflow:auto";document.body.appendChild(d)}d.textContent+=m+"\n"}catch(e){}}
+window.addEventListener("error",function(e){show("エラー: "+e.message+" ("+(e.lineno||"?")+")")});
+window.addEventListener("unhandledrejection",function(e){show("エラー: "+(e.reason&&e.reason.message||e.reason))});})();
+/* ============================================================
+   データ定義
+   ============================================================ */
+const NODES = {
+core:{kind:"core",x:550,y:430,r:66,inside:true,title:"経済・社会物理学",en:"Econophysics & Sociophysics",tag:"中心領域",
+  label:["経済・社会","物理学"],
+  related:["fin","trend","soc","A","B","C"],
+  gen:{lead:"金融市場の暴落、SNSの流行、交通渋滞、感染症の拡大。一見バラバラなこれらには、「多数の人間が相互作用して生まれる社会・経済現象」という共通点があります。それを、物理学の考え方とデータ解析で解き明かす学問領域です。",
+    analogy:"水の分子1個の動きは単純でも、無数に集まると「波」や「渦」が生まれます。同じように、一人ひとりの行動は単純でも、人が集まって影響し合うと「バブル」「暴落」「SNSのバズ」「渋滞」のような、集団ならではの法則が現れます。その法則を、物理で解きます。",
+    points:["個人の心理ではなく「集まったときのふるまい」に注目する","理屈を先に決め込まず、まずデータで規則性（べき乗則など）を確かめる","物理・数学・計算機・経済学・社会科学が交わる学際分野"]},
+  exp:{paras:["多数の相互作用する自由度（エージェント）からなる系について、そのマクロな統計的性質を、統計力学・確率過程論・複雑ネットワーク理論と大規模データ解析で記述する。経済・金融側を econophysics、社会・世論側を sociophysics と呼ぶ。","出発点は実証的な規則性（stylized facts）。収益率分布の裾の重さ、ボラティリティ・クラスタリング、企業規模や都市人口の裾野に現れるべき乗則など。モデルにはこれらを再現・説明することが求められる。"],
+    eq:[{c:"正規分布（標準的な仮定）",f:"p(x) = (2πσ²)<sup>−1/2</sup> exp[ −(x−μ)² / 2σ² ]　→　裾は指数的に急減"},{c:"べき乗則（裾が重い）",f:"P(|x| &gt; ξ) ∼ ξ<sup>−α</sup>　→　裾は代数的にしか減らない"}],
+    widget:"tail",kw:["stylized facts","スケーリング","普遍性","創発","粗視化"],
+    refs:["Mantegna &amp; Stanley, <i>An Introduction to Econophysics</i> (Cambridge Univ. Press, 1999)","Gopikrishnan et al., Phys. Rev. E 60, 5305 (1999)：株式収益率の裾指数 α≈3（逆3乗則）の報告","Bouchaud, “Econophysics: Still fringe after 30 years?”, arXiv:1901.03691 (2019)：図1の説明に、2011〜2013年の米国株・CDSスプレッド・インプライド・ボラティリティの日次規格化変動の裾が、指数 約3.5 と記載"]}},
+
+fin:{kind:"sub",x:370,y:650,r:30,star:true,title:"金融の経済物理学",en:"Econophysics of Financial Markets",tag:"代表研究領域",
+  label:["金融の","経済物理学"],parent:"core",
+  related:["micro","stoch","stat","abm","data","econo"],
+  gen:{lead:"株価や為替の動きを、「ディーラー（売買する人）たち一人ひとりの駆け引きの集まり」としてコンピュータの中で再現し、市場全体のクセの“なぜ”を探ります。ほとんどの日は小さな変動なのに、ごくまれに大きな変動が起きる。その「まれだけれど無視できない大変動」がどんな仕組みから生まれるのかが、中心的な問いです。",
+    analogy:"価格を「ゴムひもでつながれたボール」に見立てるのが PUCK モデルです。ボールは“最近の平均値”に引き寄せられたり（ゴムが縮む）、逆に離れていったり（反発する）します。その引っぱる強さを、実際の取引データから直接測ります。",
+    points:["確率論的ディーラーモデル：売買する人の「値付けのルール」から、市場の統計的な性質を導く","PUCKモデル：価格が“最近の平均”に引かれる／離れる力を、データから測る","ファットテール：まれな大変動が想定より起きやすい現象と、その成り立ち"],
+    note:"「暴落を当てる」研究ではありません。暴落が起きやすい“構造”を理解することが目的です。"},
+  exp:{paras:["<b>ディーラーモデル</b>　2人（のちに多数）のディーラーが、それぞれ売買の仲値 p<sub>i</sub>(t) を持ち、毎ステップ確率的に上下させる。買い値と売り値が交差する（2人の差が閾値 L に達する）と取引が成立し、取引価格は仲値の平均になる。このもっとも単純な2人の確率モデル（Model 1）は、取引間隔がほぼ指数分布、価格変化も指数分布になることが厳密に解ける。さらに、取引間隔のばらつきが直近の状況で変調する効果（Model 2）と、直近の価格変化の移動平均に従って仲値を動かす“トレンドフォロー”の効果（Model 3）を加えると、価格変化の分布に累積指数 約3のべき乗則の裾が現れる（Yamada, Takayasu, Ito &amp; Takayasu, <i>Phys. Rev. E</i> 79, 051120, 2009）。なお、同グループの Physica A 382, 340 (2007) は、決定論的な「閾値ディーラーモデル」の論文で、上の確率モデルとは別のものです。",
+    "<b>PUCK</b>　為替レートなどのティックデータから雑音 η(t) を取り除いた価格 P̂(t)（観測価格 P=P̂+η）は、“自分自身の移動平均 P<sub>M</sub>(t) を中心とする2次ポテンシャルの中を動くランダムウォーク”として記述できる（Takayasu, Mizuno &amp; Takayasu, <i>Physica A</i> 370, 91, 2006）。係数 b の符号で局面が分かれる：b＞0 は引力（P̂ が移動平均に引き戻される＝安定）、b＝0 は純粋なランダムウォーク、b＜0 は斥力（移動平均から離れる＝不安定）。b は時間変動し、データから直接推定できる。論文によると、P̂ の増分が定常に保たれる範囲は −2 ＜ b ＜ 2(M−1)（M が偶数のとき；奇数なら −2 ＜ b ＜ 2M）で、これを外れると変動幅は際限なく広がる（Mizuno et al., <i>Physica A</i> 382, 187, 2007）。短い時間では異常拡散（σ(Δt) ∝ Δt<sup>a</sup>，b＞0 で a＜0.5，b＜0 で a＞0.5）、十分長い時間（T≫M）では通常拡散に戻り、拡散の大きさ（標準偏差）は b=0 のときの 2/(2+b) 倍になる（理論の範囲は −2＜b＜2）。<br>この b は、ディーラーのトレンドフォロー係数 d と b ≈ −d (L/c)² という関係で結ばれ、トレンドフォロワー（d＞0）が優勢だと b＜0（不安定）、逆張り（d＜0）が優勢だと b＞0（安定）になる（Yamada et al., 2009）。",
+    "<b>b の急速検知</b>　PUCK の b を最尤推定で安定して求めるには過去およそ1000ティックが必要で、ニュースなどによる急な変化に追いつけない。Yura, Takayasu, Nakamura &amp; Takayasu（<i>J. Stat. Comput. Simul.</i> 84, 2073, 2014）は、PUCK を状態空間モデル（隠れ変数：価格の履歴・b・M・σ<sub>P</sub>・σ<sub>Y</sub>）として書き直し、パーティクルフィルタ（粒子フィルタ）で事後分布を1ティックごとに更新した。要点は、パラメータの動かし方に「truncated 正規分布と一様分布の混合」を使うこと（一様分布の割合を突然変異率と呼ぶ）。これで切替後の追従が速くなる一方、突然変異率が大きすぎると推定のゆらぎが増える。人工データ（b を 1→−1.5 に切替）では、切替から8ティックで90%信用区間が真の値を含み、約15ティックで事後分布が新しい値の周りに収束したと報告されている。2011年3月11日の東日本大震災時のドル円ティックデータ（EBS）では、b が正（安定）から負（不安定）に約10秒（9ティック）で切り替わったと報告され、論文はこの地震が市場の切替点の引き金として働いたと述べている。"],
+    eq:[{c:"ディーラーモデル Model 1（Yamada et al. 2009, 式(1)–(2)）",f:"p<sub>i</sub>(t+Δt) = p<sub>i</sub>(t) + c f<sub>i</sub>(t)，f<sub>i</sub> = ±Δp（確率 1/2）　取引成立：|p<sub>1</sub> − p<sub>2</sub>| ≥ L<br>取引間隔の裾：Q(I) ∝ exp[ −(cπ/2L)² I ]，価格変化の裾：∝ exp[ −(π/L)|ΔP| ]，平均間隔 ⟨I⟩ = L²/(2c²)"},
+        {c:"PUCK（Takayasu et al. 2006, 式(4)）",f:"P̂(t+1) − P̂(t) = − [ b(t)/(M−1) ] · ( P̂(t) − P<sub>M</sub>(t) ) + f(t)<br>P<sub>M</sub>(t) = (1/M) Σ<sub>τ=0</sub><sup>M−1</sup> P̂(t−τ)　（ポテンシャル U(x) = b x² /[2(M−1)]，x = P̂ − P<sub>M</sub>）"},
+        {c:"定常条件と長時間の拡散（Mizuno et al. 2007）",f:"−2 &lt; b &lt; 2(M−1)（M：偶数）　／　σ<sub>b</sub>(T)/σ<sub>b=0</sub>(T) → 2/(2+b)（T≫M，−2&lt;b&lt;2）"},
+        {c:"ディーラーと PUCK の対応（Yamada et al. 2009, 式(24)–(25)）",f:"b(n) = −2 d I(n)，⟨b⟩ = −d (L/c)²　（d：トレンドフォロー係数）"},
+        {c:"PUCK の状態空間表現と突然変異（Yura et al. 2014, 式(8d)，(8e)，(13)）",f:"P(t) = P(t−1) − [ b(t−1)/(M(t−1)−1) ] ( P(t−1) − P<sub>M</sub>(t−1) ) + f<sub>P</sub>(t)，　Y(t) = P(t) + f<sub>Y</sub>(t)<br>b(t) ∼ (1 − b<sub>mut</sub>) N( b(t−1), σ<sub>b</sub>² ) + b<sub>mut</sub> U( b<sub>min</sub>, b<sub>max</sub> )　（論文：b<sub>min</sub>=−2.5，b<sub>max</sub>=2.5）"}],
+    widget:["puck","pfilter","dealer"],kw:["Fokker–Planck","異常拡散","ファットテール","ティックデータ","非ポアソン過程","ポテンシャル力"],
+    lim:"PUCKやディーラーモデルは、経験則を再現・整理する枠組みです。パーティクルフィルタによる b の急速検知も、過去の1回の出来事（震災）への適用例の報告であり、市場の切替を事前に予測する手法として確立しているわけではありません。暴落の時期を予測する手法として確立しているわけではありません。ここに載せたグラフは、論文の式を自分のコードで計算した模式図で、論文の図そのものや実データではありません。式の記号・規格化は原論文を参照してください。",
+    refs:["Yamada, Takayasu, Ito &amp; Takayasu, “Solvable stochastic dealer models for financial markets”, Phys. Rev. E 79, 051120 (2009)","Takayasu, Mizuno &amp; Takayasu, “Potential force observed in market dynamics”, Physica A 370, 91 (2006)　［arXiv:physics/0509020］","Mizuno, Takayasu &amp; Takayasu, “Analysis of price diffusion in financial markets using PUCK model”, Physica A 382, 187 (2007)","Yamada, Takayasu &amp; Takayasu, “Characterization of foreign exchange market using the threshold-dealer-model”, Physica A 382, 340 (2007)","Yamashita Rios de Sousa, Takayasu &amp; Takayasu, “Random coefficient autoregressive processes and the PUCK model with fluctuating potential”, J. Stat. Mech. (2019) 013403","Yura, Takayasu, Nakamura &amp; Takayasu, “Rapid detection of the switching point in a financial market structure using the particle filter”, J. Stat. Comput. Simul. 84, 2073 (2014)","Kanazawa, Sueshige, Takayasu &amp; Takayasu, “Derivation of the Boltzmann equation for financial Brownian motion”, Phys. Rev. Lett. 120, 138301 (2018)","Kanazawa, Takayasu &amp; Takayasu, “Exact solution to two-body financial dealer model: revisited from the viewpoint of kinetic theory”, J. Stat. Phys. 190, 8 (2023)"]}},
+
+trend:{kind:"sub",x:550,y:720,r:26,title:"流行・世論のダイナミクス",en:"Collective Attention & Opinion Dynamics",tag:"代表研究領域",
+  label:["流行・世論の","ダイナミクス"],parent:"core",related:["stoch","net","data","behav","abm"],
+  gen:{lead:"ニュースや流行語は、突然ドンと広まり、やがて静かに消えていきます。その広まり方・消え方にはパターンがあります。外から来た大きな出来事で一気に広まるものと、小さな口コミが積み重なって自然に盛り上がるものでは、減り方が違うことが分かっています。また、周りの意見に影響されながら世論がどうまとまり、どう割れるのかも、数理モデルで調べます。",
+    analogy:"池に石を投げ込むと波紋が広がって静まります。ただし人の話題は「また誰かが話題にする」ことで次の波を呼ぶので、静まり方が（急ではなく）ゆっくりになりがちです。",
+    points:["バズの「立ち上がり」と「減衰」の形を、データから分類する","意見が周囲の影響で揃う／分断する条件を、数理モデルで探る","SNS・ブログ・動画の閲覧数などの実データを使う"]},
+  exp:{paras:["自己励起型の点過程（Hawkes 過程）では、1つの出来事が将来の出来事の発生率を押し上げる。記憶核がべき的だと、バースト後の緩和もべき的になる。Crane &amp; Sornette (2008) は約500万本の YouTube 動画の日次閲覧数を解析し、バースト後の緩和がべき的で、外因性・内因性の別などに応じて指数が分類できることを示した。","意見形成のモデルには、隣人の意見をコピーする voter model、合意した隣接ペアが周囲を説得する Sznajd model、近い意見の相手とだけ歩み寄る有界信頼モデル（Deffuant、Hegselmann–Krause）がある。相互作用の強さや信頼範囲を変えると、合意・分極・分断といった相が現れる。"],
+    eq:[{c:"Hawkes 過程（強度関数）",f:"λ(t) = μ + Σ<sub>t<sub>i</sub> &lt; t</sub> φ(t − t<sub>i</sub>)，φ(τ) ∼ τ<sup>−(1+θ)</sup>"},{c:"Hawkes 過程（Kanazawa &amp; Sornette 2020, 式(1)）",f:"ν(t) = ν<sub>0</sub> + n Σ<sub>t<sub>i</sub> &lt; t</sub> h(t − t<sub>i</sub>)，∫h = 1　（n：分岐比。n&lt;1 で平均強度 ⟨ν⟩ = ν<sub>0</sub>/(1−n)）"},{c:"有界信頼モデル（Deffuant型）",f:"x<sub>i</sub> ← x<sub>i</sub> + m (x<sub>j</sub> − x<sub>i</sub>)　（|x<sub>i</sub> − x<sub>j</sub>| &lt; d のときのみ）"}],
+    widget:["decay","hawkes"],kw:["Hawkes 過程","自己励起","べき的緩和","voter model","Sznajd model","有界信頼"],
+    refs:["Crane &amp; Sornette, Proc. Natl. Acad. Sci. USA 105, 15649 (2008)","Kanazawa &amp; Sornette, “Nonuniversal power law distribution of intensities of the self-excited Hawkes process: a field-theoretical approach”, Phys. Rev. Lett. 125, 138301 (2020)"]}},
+
+soc:{kind:"sub",x:730,y:650,r:26,title:"社会システムと集団現象",en:"Social Systems & Collective Phenomena",tag:"代表研究領域",
+  label:["社会システムと","集団現象"],parent:"core",related:["net","data","abm","stat"],
+  gen:{lead:"感染症が広がる速さ、事故も工事もないのに自然に起きる渋滞、巨大な都市と小さな町・巨大企業と小さな会社の偏った分布。バラバラに見える現象に、共通した数理構造があることを調べます。",
+    analogy:"渋滞は「誰かが悪いから」ではなく、車間を詰めがちな運転が集まると、ある混み具合を超えたところで一斉に“固まる”現象です。水が凍るような「切り替わり」として理解します。",
+    points:["感染症：1人が平均何人にうつすか（基本再生産数 R₀）で、広がるか収まるかが分かれる","渋滞：ドライバーの単純な規則から、何もない所に渋滞が自然発生する","都市人口・企業規模：極端に大きいものが少数、小さいものが多数という“べき乗則”的な偏り"],
+    note:"SIRモデルは疫学（Kermack–McKendrick, 1927）で生まれた枠組みです。物理・ネットワーク科学の視点からも研究が進んでいます。"},
+  exp:{paras:["感染症：SIRモデル（均一混合の近似）では R<sub>0</sub> = β/γ が1を超えると流行が起こる。現実の接触はネットワーク構造をもち、次数指数 γ≤3 の（無限大の）スケールフリー・ネットワーク上では流行の閾値が消えるという結果が知られる（Pastor-Satorras &amp; Vespignani, 2001）。",
+    "交通：Nagel–Schreckenberg モデル（1992）は、加速・減速・確率的なランダム減速という単純な規則のセルオートマトンで、密度の増加に伴って渋滞が自発的に形成される様子を再現する。",
+    "べき乗則：都市人口や企業規模の分布はジップ則（指数が約1）に近いとされる。生成機構としては、乗法的成長（Gibrat 則）に下限などを加えたものなどが議論されている。"],
+    eq:[{c:"SIRモデル",f:"dS/dt = −βSI，　dI/dt = βSI − γI，　dR/dt = γI，　R<sub>0</sub> = β/γ"},{c:"ジップ型の分布",f:"P(s ≥ x) ∼ x<sup>−ζ</sup>　（都市人口・企業規模で ζ ≈ 1 とされる）"}],
+    widget:"sir",kw:["SIRモデル","基本再生産数 R₀","Nagel–Schreckenberg","ジップ則","ネットワーク上の感染"],
+    refs:["Kermack &amp; McKendrick, Proc. R. Soc. A 115, 700 (1927)","Nagel &amp; Schreckenberg, J. Phys. I France 2, 2221 (1992)","Pastor-Satorras &amp; Vespignani, Phys. Rev. Lett. 86, 3200 (2001)","Axtell, Science 293, 1818 (2001)"]}},
+
+A:{kind:"area",x:190,y:430,r:34,title:"物理学・数理",en:"Physics & Mathematics — the theoretical engine",tag:"隣接領域 A　理論のエンジン",
+  label:["物理学・数理","（理論のエンジン）"],parent:"core",related:["stat","stoch","fin"],
+  gen:{lead:"物理学が長年磨いてきた「たくさんの粒の集まりを、数学で扱う技術」を借りてくる領域です。理論の“エンジン”にあたります。",
+    analogy:"個々の粒の動きを全部追うのではなく、「全体としてどうふるまうか」を要約する道具箱。気体や磁石の理解に使われてきた考え方を、人間社会に持ち込みます。",
+    points:["統計力学・複雑系物理学：集団が示す切り替わりと規則性","確率過程論：ゆらぎを含む動きを数式で書く"]},
+  exp:{paras:["統計力学と確率過程論が二本柱。ミクロな規則からマクロな統計法則を導き（粗視化）、相転移・臨界現象に現れる普遍性の概念で、一見異なる系を同じ数学で扱う。"],kw:["粗視化","普遍性","相転移","確率過程"],eq:[]}},
+
+stat:{kind:"sub",x:90,y:290,r:20,title:"統計力学・複雑系物理学",en:"Statistical Mechanics & Complex Systems",tag:"隣接領域 A ／ サブ領域",
+  label:["統計力学・","複雑系物理学"],parent:"A",related:["fin","soc","A","stoch"],
+  gen:{lead:"水が凍る、磁石が磁石でなくなる。ほんの少し条件を変えただけで、全体の様子がガラッと切り替わる現象を扱います。市場や社会でも「みんなが同調すると一気に動く」ことがあり、その解析に使われます。",
+    analogy:"教室で数人が拍手を始めると、やがて全員の大きな拍手になる。ある臨界を超えると、一部の揺らぎが全体に波及します。",
+    points:["相転移：条件が少し変わるだけで全体の状態が切り替わる","臨界現象：切り替わり付近では、あらゆる大きさの変動が起き、べき乗則が現れる","パーコレーション：つながりが一定割合を超えると、全体がつながる（情報や感染が全体に広がる）"]},
+  exp:{paras:["Ising模型は、2状態（±1）のスピンが隣と揃おうとする相互作用をもつ最小の模型。臨界温度 T<sub>c</sub> で秩序・無秩序の相転移が起き、臨界点近傍では相関長が発散し、臨界指数は系の詳細によらない普遍性クラスで決まる。","金融では、トレーダーの売買の同調を「スピンの向き」に見立てるIsing型のモデルや、つながりのパーコレーションで群れ（クラスタ）が形成される Cont–Bouchaud モデル（2000）などが提案されている。"],
+    eq:[{c:"Ising模型",f:"H = −J Σ<sub>⟨ij⟩</sub> s<sub>i</sub> s<sub>j</sub> − h Σ<sub>i</sub> s<sub>i</sub>，　s<sub>i</sub> = ±1"},{c:"臨界現象（2次元・正方格子）",f:"ξ ∼ |T − T<sub>c</sub>|<sup>−ν</sup>，　T<sub>c</sub> = 2J / ln(1+√2) ≈ 2.269 J/k<sub>B</sub>"}],
+    widget:"ising",kw:["相転移","臨界現象","パーコレーション","Ising模型","普遍性クラス"],
+    refs:["Cont &amp; Bouchaud, Macroeconomic Dynamics 4, 170 (2000)"]}},
+
+stoch:{kind:"sub",x:80,y:570,r:20,title:"確率過程論",en:"Stochastic Processes",tag:"隣接領域 A ／ サブ領域",
+  label:["確率過程論"],parent:"A",related:["fin","trend","A","stat"],
+  gen:{lead:"「次の瞬間どうなるかは確率的にしか分からない」けれど、長い目で見ると決まった法則に従う。そんな“ゆらぎを含む動き”を、数式で扱うための道具です。",
+    analogy:"花粉が水面でフラフラ動く様子（ブラウン運動）のように、一歩ごとはランダムでも、たくさんの粒を見ると広がり方に規則性が見えます。株価の動きも同じ見方で語れます。",
+    points:["マスター方程式：状態が確率的に切り替わる様子を、確率の増減として書く","ランジュバン方程式・Fokker–Planck方程式：ランダムな力を受けた動きと、その確率分布の時間発展","分岐過程：1つの出来事が平均して何個の次の出来事を生むか（連鎖の拡大・消滅）"]},
+  exp:{paras:["マスター方程式は、状態間の遷移率 W から確率分布 P の時間発展を与える。連続極限では、ランジュバン方程式（確率微分方程式）と Fokker–Planck 方程式が等価な記述を与える。","分岐過程では、1個体あたりの平均子孫数 m が m&lt;1（亜臨界）で連鎖は有限、m=1（臨界）でサイズ分布がべき乗則、m&gt;1（超臨界）で爆発的に拡大する。Hawkes 過程の分岐比はこの m に対応する。"],
+    eq:[{c:"マスター方程式",f:"dP(n,t)/dt = Σ<sub>n′</sub> [ W(n|n′) P(n′,t) − W(n′|n) P(n,t) ]"},{c:"ランジュバン方程式",f:"dx = −U′(x) dt + σ dW<sub>t</sub>"},{c:"Fokker–Planck方程式",f:"∂P/∂t = ∂/∂x [ U′(x) P ] + (σ²/2) ∂²P/∂x²"}],
+    kw:["マスター方程式","ランジュバン方程式","Fokker–Planck","確率微分方程式","分岐過程","Hawkes 過程"],refs:[]}},
+
+B:{kind:"area",x:910,y:430,r:34,title:"データ・計算・ネットワーク",en:"Data, Computation & Networks — breadth of methods",tag:"隣接領域 B　手法の広がり",
+  label:["データ・計算・","ネットワーク","（手法の広がり）"],parent:"core",related:["abm","net","data"],
+  gen:{lead:"データを集め、パソコンの中で仮想の社会を動かし、複雑なつながりを描き出す。理論を現実に当てるための「道具立て」の領域です。",
+    analogy:"理論が“設計図”だとすれば、ここは“実験装置と測定器”にあたります。",
+    points:["エージェントベース・シミュレーション（Python）","複雑ネットワーク科学","高頻度・社会データ解析"]},
+  exp:{paras:["データ解析・数値シミュレーション・ネットワーク解析を組み合わせ、モデルの検証と予測性能の評価を行う。"],kw:["シミュレーション","ネットワーク","実証分析"],eq:[]}},
+
+abm:{kind:"sub",x:1010,y:290,r:20,title:"エージェントベース・シミュレーション",en:"Agent-Based Simulation",tag:"隣接領域 B ／ サブ領域",
+  label:["エージェント","ベース・","シミュレーション"],parent:"B",related:["fin","soc","behav","trend"],
+  gen:{lead:"パソコンの中に仮想の街や市場を作り、数千人の「ロボット（エージェント）」を動かして、暴落や流行が自然に起きるかを試す手法です。Python で作ります。",
+    analogy:"アリの巣の観察ゲームのようなものです。アリ1匹には単純なルールしか与えないのに、動かしてみると巣全体の複雑なふるまいが見えてきます。",
+    points:["各エージェントにはシンプルなルールだけを与える","たくさん動かし、現実のデータと同じ特徴が出るかを比べる","ルールを変えて「何が本質か」を切り分ける"]},
+  exp:{paras:["エージェント i の状態 s<sub>i</sub>(t) を、自身・近傍・環境に依存する規則で更新する。モンテカルロ法で統計を取り、パラメータの感度解析や実データへのキャリブレーション（シミュレーションベース推論など）を行う。Python（NumPy、Numba など）で実装する。","注意点：現実の特徴を再現できたことは、そのモデルが正しいことの証明にはならない（異なる機構が同じ特徴を生みうる）。機構の切り分けと検証が重要になる。"],
+    eq:[{c:"一般的な更新規則",f:"s<sub>i</sub>(t+1) = f( s<sub>i</sub>(t), { s<sub>j</sub>(t) : j ∈ N<sub>i</sub> }, 環境(t), ξ<sub>i</sub>(t) )"}],
+    widget:"kirman",kw:["ABM","モンテカルロ法","キャリブレーション","感度解析","Python / NumPy / Numba"],
+    refs:["Kirman, Quarterly Journal of Economics 108, 137 (1993)"]}},
+
+net:{kind:"sub",x:1035,y:430,r:20,title:"複雑ネットワーク科学",en:"Complex Network Science",tag:"隣接領域 B ／ サブ領域",
+  label:["複雑","ネットワーク科学"],parent:"B",related:["soc","trend","data","fin"],
+  gen:{lead:"人と人、会社と会社、投稿と投稿。「つながり」の形そのものを研究します。ごく少数の、ものすごくつながりの多い「ハブ」が存在するという共通の特徴が、さまざまな分野で見つかっています。",
+    analogy:"空港の路線図のように、ほとんどの空港は少数の路線しか持たないのに、一部の巨大ハブ空港だけが非常に多くの路線を持つ。ハブのあるネットワークは、障害への強さや情報の広がり方が違います。",
+    points:["スケールフリー性：つながりの数の分布が、べき乗則になる","可視性グラフ：時系列（値動き）を、ネットワークに変換して調べる","コミュニティ構造：ネットワークの中の“仲間”のかたまりを見つける"]},
+  exp:{paras:["スケールフリー・ネットワークは次数分布 P(k) ∼ k<sup>−γ</sup> をもち、優先的選択（Barabási–Albert, 1999）で生成できる。","可視性グラフ（Lacasa et al., 2008）は、時系列 {(t<sub>i</sub>, y<sub>i</sub>)} の2点を、間にある全ての点が両者を結ぶ直線より低いときに辺で結ぶ。時系列の性質（周期的・ランダム・フラクタル的など）がネットワークの構造に反映される。","コミュニティ検出は、モジュラリティ Q の最大化などで行う。"],
+    eq:[{c:"次数分布",f:"P(k) ∼ k<sup>−γ</sup>"},{c:"可視性の条件（a と b が辺で結ばれる）",f:"y<sub>c</sub> &lt; y<sub>b</sub> + (y<sub>a</sub> − y<sub>b</sub>) · (t<sub>b</sub> − t<sub>c</sub>)/(t<sub>b</sub> − t<sub>a</sub>)　（t<sub>a</sub> &lt; t<sub>c</sub> &lt; t<sub>b</sub> の全ての c で成立）"},{c:"水平可視性グラフ（Luque et al. 2009, 式(2)）：i と j が辺で結ばれる条件",f:"x<sub>i</sub>, x<sub>j</sub> &gt; x<sub>n</sub>　（i &lt; n &lt; j の全ての n）<br>独立な乱数列では、元の分布に依らず P(k) = (1/3)(2/3)<sup>k−2</sup>（k ≥ 2），⟨k⟩ = 4"},{c:"モジュラリティ",f:"Q = (1/2m) Σ<sub>ij</sub> [ A<sub>ij</sub> − k<sub>i</sub>k<sub>j</sub>/2m ] δ(c<sub>i</sub>, c<sub>j</sub>)"}],
+    widget:["vg","hvg"],kw:["スケールフリー","優先的選択","可視性グラフ","コミュニティ検出","モジュラリティ"],
+    refs:["Barabási &amp; Albert, Science 286, 509 (1999)","Lacasa et al., Proc. Natl. Acad. Sci. USA 105, 4972 (2008)","Newman &amp; Girvan, Phys. Rev. E 69, 026113 (2004)","Luque, Lacasa, Ballesteros &amp; Luque, “Horizontal visibility graphs: exact results for random time series”, Phys. Rev. E 80, 046103 (2009)","Rosvall &amp; Bergstrom, “Maps of random walks on complex networks reveal community structure”, Proc. Natl. Acad. Sci. USA 105, 1118 (2008)","Fortunato, “Community detection in graphs”, Phys. Rep. 486, 75 (2010)"]}},
+
+data:{kind:"sub",x:1000,y:590,r:20,title:"高頻度・社会データ解析",en:"High-Frequency & Social Data Analysis",tag:"隣接領域 B ／ サブ領域",
+  label:["高頻度・","社会データ解析"],parent:"B",related:["fin","soc","trend","net"],
+  gen:{lead:"為替や株の「1回1回の取引」まで記録した巨大なデータ、競馬のオッズの推移、SNSの投稿。社会が自然に出しているデータを、プログラムで処理して隠れた法則を探します。",
+    analogy:"星空の観測に似ています。望遠鏡の代わりにデータとプログラムで、市場や社会という“見えにくい天体”を観測します。",
+    points:["何年分、何千万件ものデータを自動で処理する","ノイズの多いデータから、本物の規則性を見分ける","「たまたま」ではないことを、統計的に確かめる"]},
+  exp:{paras:["高頻度（ティック）データは数千万〜億件規模になる。取引間隔は非ポアソン的で、価格変化は短時間スケールで異常拡散を示し、長い時間スケールでは通常拡散に戻る。絶対収益率の自己相関は長く持続する（ボラティリティ・クラスタリング）。","裾の指数は Hill 推定量などで推定するが、閾値 k の選び方に敏感であり、べき乗則としての妥当性は適合度検定を含めて慎重に判断する必要がある（Clauset–Shalizi–Newman, 2009）。競馬オッズのような市場型データは、集団的な予測の形成過程を観察する材料になる。"],
+    eq:[{c:"Hill推定量（裾指数）",f:"α̂ = [ (1/k) Σ<sub>i=1</sub><sup>k</sup> ln( x<sub>(i)</sub> / x<sub>(k+1)</sub> ) ]<sup>−1</sup>，　x<sub>(1)</sub> ≥ x<sub>(2)</sub> ≥ …"},{c:"ボラティリティの記憶",f:"C(τ) = ⟨ |r(t)| · |r(t+τ)| ⟩ − ⟨|r|⟩²"}],
+    kw:["ティックデータ","Hill推定量","自己相関","適合度検定","ノイズ除去"],
+    refs:["Clauset, Shalizi &amp; Newman, SIAM Review 51, 661 (2009)"]}},
+
+C:{kind:"area",x:550,y:215,r:34,title:"経済学・社会科学",en:"Economics & Social Sciences — dialogue and comparison",tag:"隣接領域 C　対話と比較の対象",
+  label:["経済学・社会科学","（対話と比較の対象）"],parent:"core",related:["micro","econo","behav"],
+  gen:{lead:"経済学・社会科学が積み上げてきた知見と対話し、比べる領域です。物理的アプローチの強みだけでなく、限界もここで見えてきます。",
+    analogy:"同じ山に、別々の登山口から登るようなものです。違う道具で同じ現象に挑むからこそ、互いの見落としが分かります。",
+    points:["マーケット・マイクロストラクチャー","計量ファイナンス","行動経済学・計算社会科学"]},
+  exp:{paras:["標準的な経済学の核は、合理的な主体・均衡・因果の識別（演繹的モデル＋計量的検証）。一方、経済物理学は、相互作用・非平衡・経験則（stylized facts）の再現を重視する。ただし現代経済学も、異質な主体、行動経済学、エージェントベース・モデルなどで接近しており、両者の境界は固定的ではない。"],
+    table:[["観点","標準的な経済学","経済物理学"],["主体","合理的（または限定合理的）な主体","単純な規則で相互作用する多数のエージェント"],["状態","均衡（の近傍）を基準に分析","非平衡・臨界・ゆらぎを重視"],["方法","演繹的モデル＋因果識別（計量経済学）","経験則の発見＋統計力学的モデル・シミュレーション"],["強み","政策評価、因果の識別、厚い理論蓄積","極端な事象・集団現象の定量的記述"],["課題","極端事象の説明、相互作用の扱い","経済理論との接続、モデルの識別性"]],
+    tnote:"あくまで典型化した比較です。実際の研究者は、両方の手法を併用します。",kw:["均衡","因果識別","非平衡","stylized facts"],eq:[]}},
+
+micro:{kind:"sub",x:190,y:745,r:20,title:"マーケット・マイクロストラクチャー",en:"Market Microstructure",tag:"金融の経済物理学 ／ サブ領域",
+  label:["マーケット・","マイクロストラクチャー"],parent:"fin",related:["fin","C","econo"],
+  gen:{lead:"市場で価格が「どうやって決まるか」を、注文の出し方・取引のルール・参加者の情報の違いから調べる分野です。価格は自動的に決まるのではなく、具体的な売買の積み重ねで決まります。",
+    analogy:"オークション会場の仕組みを細かく見る研究です。誰がどんな値で注文し、どう成立するか。そのルール次第で、価格の動きも変わります。",
+    points:["注文板（買い・売りの待ち注文の一覧）の構造","売値と買値の差（スプレッド）と流動性","大きな注文が価格に与える影響（価格インパクト）"]},
+  exp:{paras:["Kyle (1985)、Glosten–Milgrom (1985) など、情報の非対称性の下での価格形成のモデルが古典。注文板（LOB）のダイナミクスや価格インパクトが主題で、インパクトは経験的に取引量の平方根に比例するとされる。ディーラーモデルなど経済物理のミクロモデルとは問題意識を共有する。",
+    "<b>高頻度トレーダーの微視的ダイナミクスから価格の式へ</b>　Kanazawa ほか（<i>Phys. Rev. Lett.</i> 120, 138301, 2018）は、EBS のドル円注文板データ（2016年6月の1週間、取引者ID付き）で上位の高頻度トレーダー（HFT）の動きを追い、直前の取引価格の変化 Δp に対し、各 HFT の気配値の仲値の平均的な動きが ⟨Δz<sub>i</sub>⟩ ≈ c<sub>i</sub> tanh(Δp/Δp<sub>i</sub>) に従う（小さなトレンドには線形、大きなトレンドには飽和する）ことを見いだした。これを1行の微視的模型（トレンドフォローするランダムウォーク）にして、物理の運動論と同じ手順（BBGKY階層→分子的カオスの仮定→ボルツマン型方程式）で、注文板のボルツマン型方程式と価格のランジュバン型方程式を導いた。同じグループの <i>Phys. Rev. E</i> 98, 052317 (2018) は、その導出をリウヴィル方程式から始めて数学的に整えた論文で、ティック時間での「金融ランジュバン方程式」Δp[T+1] = cτ[T] tanh(Δp[T]/p*) + ジグザグ雑音 + 小さな雑音 を得て、トレンドフォローの強さ c̃ に応じて価格変化の分布の形（弱い：ガウス型、強い・中間：指数型の裾）や自己相関の符号が変わることを示した。実データ（EBS）は、1ティックの自己相関がわずかに負の「中間」の場合と整合的だと論文は述べている。",
+    "<b>取引戦略の生態学</b>　Sueshige ほか（<i>PLOS ONE</i> 13(12), e0208332, 2018）は、同じ週のEBSドル円データ（1015人の取引者を匿名IDで追跡）で、指値注文と成行注文の戦略を「過去の価格変化への反応のしかた」で特徴づけた。指値の出し方を過去の価格変化への回帰で調べると、約85%の取引者（対象191人中161人）で、過去の影響が指数的に減る重み（指数移動平均）で整理できた。クラスタリングで戦略を分類し、流動性を消費する側は提供する側より取引成績（シャープレシオ）が高い傾向があること、HFT はリスクを減らして、低頻度トレーダーはリスクを取って利益を得る傾向があることを報告している。いずれも1週間・1通貨ペアの観察に基づくので、他の市場や期間への一般化には注意が必要である。"],
+    eq:[{c:"平方根則（経験則）",f:"ΔP ≈ Y · σ · √(Q / V)　（Q：注文量，V：日次出来高，σ：日次ボラティリティ，Y：O(1) の係数）"},
+        {c:"HFT のトレンドフォロー（Kanazawa et al. 2018 PRL, 式(1)–(2)）",f:"⟨Δz<sub>i</sub>⟩<sub>Δp</sub> ≈ c<sub>i</sub> tanh( Δp / Δp<sub>i</sub> )，　dz<sub>i</sub>/dt = c tanh( Δp(t)/Δp* ) + σ η<sub>i</sub>(t)<br>（z<sub>i</sub>：トレーダー i の気配値の仲値，Δp：直前の取引価格の変化。論文の値は c<sub>i</sub>≈6.0，Δp<sub>i</sub>≈7.5（tpip＝0.001円））"},
+        {c:"金融ランジュバン方程式（Kanazawa et al. 2018 PRE, 式(80)，(90)，(91)）",f:"Δp[T+1] = c τ[T] tanh( Δp[T]/p* ) + ξ[T] + ζ[T]　（τ：取引間隔，平均 τ* の指数乱数）<br>c̃ ≡ c τ* / ( L*<sub>ρ</sub>/√(2N) )，　p̃* ≡ p*/(c τ*)　（L*<sub>ρ</sub>：スプレッドの尺度，N：トレーダー数）"}],
+    widget:["hftlang"],
+    kw:["注文板","スプレッド","価格インパクト","情報の非対称性","トレンドフォロー","ボルツマン方程式"],lim:"ここで紹介した模型は、1週間・1通貨ペア（ドル円）の注文板データから導いたもので、他の市場や期間でも同じ形になるとは限りません。図は論文の式を自分のコードで計算した模式図です。",refs:["Kyle, Econometrica 53, 1315 (1985)","Glosten &amp; Milgrom, J. Financial Economics 14, 71 (1985)","Kanazawa, Sueshige, Takayasu &amp; Takayasu, “Derivation of the Boltzmann equation for financial Brownian motion: direct observation of the collective motion of high-frequency traders”, Phys. Rev. Lett. 120, 138301 (2018)","Kanazawa, Sueshige, Takayasu &amp; Takayasu, “Kinetic theory for financial Brownian motion from microscopic dynamics”, Phys. Rev. E 98, 052317 (2018)","Sueshige, Kanazawa, Takayasu &amp; Takayasu, “Ecology of trading strategies in a forex market for limit and market orders”, PLOS ONE 13, e0208332 (2018)"]}},
+
+econo:{kind:"sub",x:550,y:48,r:20,title:"計量ファイナンス",en:"Financial Econometrics",tag:"隣接領域 C ／ サブ領域",
+  label:["計量ファイナンス"],labelAbove:false,parent:"C",related:["fin","micro","data"],
+  gen:{lead:"「価格の変動をどう統計的にモデル化し、リスクをどう測るか」を扱う、金融分野の“正統派”の統計学です。実際の金融機関のリスク管理でも使われています。",
+    analogy:"天気予報の「降水確率」にあたるものを、金融のリスクで計算する技術です。変動の大きさの“天気”を予報します。",
+    points:["変動の大きさが時間とともに変わることを扱う（GARCH など）","極端な損失の確率を推定する（VaR、極値理論）","モデルの当てはまりを統計的に検証する"]},
+  exp:{paras:["ARCH (Engle, 1982)・GARCH (Bollerslev, 1986) は条件付き分散の時間変動を記述し、ボラティリティ・クラスタリングと裾の重さをある程度再現する。極値理論は裾の推定に用いられる。","経済物理学との対比：計量ファイナンスは統計的な当てはめ・予測・リスク管理に強く、経済物理学は「なぜそうなるか」をミクロな相互作用から説明しようとする。両者は補完的で、ARCH型が PUCK の特殊な極限として導かれるという報告もある。"],
+    eq:[{c:"GARCH(1,1)",f:"σ<sub>t</sub>² = ω + α ε<sub>t−1</sub>² + β σ<sub>t−1</sub>²"}],
+    kw:["ARCH / GARCH","ボラティリティ","VaR","極値理論"],refs:["Engle, Econometrica 50, 987 (1982)","Bollerslev, J. Econometrics 31, 307 (1986)"]}},
+
+behav:{kind:"sub",x:760,y:120,r:20,title:"行動経済学・計算社会科学",en:"Behavioral Economics & Computational Social Science",tag:"隣接領域 C ／ サブ領域",
+  label:["行動経済学・","計算社会科学"],parent:"C",related:["abm","trend","C"],
+  gen:{lead:"人は教科書のようには合理的に動きません。その「ズレ方」を実験とデータで調べるのが行動経済学。さらに、SNSなどの大量の社会データを計算機で解析して社会を理解するのが計算社会科学です。",
+    analogy:"「セールの“残りわずか”に弱い」「損は得より重く感じる」といった私たちの癖を、きちんと測って理論にします。",
+    points:["プロスペクト理論：損失は同じ額の利得より大きく感じられる","限定合理性：人の情報処理には限りがある","計算社会科学：大規模データ×計算で社会を測る"]},
+  exp:{paras:["Kahneman &amp; Tversky (1979) のプロスペクト理論は、価値関数が参照点まわりで非対称（損失回避）で、確率の重みづけを伴う。計算社会科学（Lazer et al., 2009）は、デジタルな行動記録を用いて個人・集団の行動を大規模に解析する。エージェントベース・モデルの主体の「ルール」に、行動経済学の知見を取り込むことができる。"],
+    eq:[{c:"価値関数（Tversky–Kahneman, 1992 の関数形）",f:"v(x) = x<sup>α</sup>　(x ≥ 0)，　v(x) = −λ(−x)<sup>β</sup>　(x &lt; 0)，　λ &gt; 1（損失回避）"}],
+    kw:["プロスペクト理論","損失回避","限定合理性","計算社会科学"],refs:["Kahneman &amp; Tversky, Econometrica 47, 263 (1979)","Lazer et al., Science 323, 721 (2009)"]}}
+};
+
+/* エッジ: [from,to,type]  hier=構成, rel=手法のつながり, dlg=対話 */
+const EDGES = [
+ ["core","fin","hier"],["core","trend","hier"],["core","soc","hier"],
+ ["core","A","hier"],["core","B","hier"],["core","C","dlg"],
+ ["A","stat","hier"],["A","stoch","hier"],
+ ["B","abm","hier"],["B","net","hier"],["B","data","hier"],
+ ["fin","micro","hier"],["C","micro","dlg"],["C","econo","hier"],["C","behav","hier"],
+ ["stoch","fin","rel"],["data","soc","rel"],["net","soc","rel"]
+];
+const ORDER = ["core","fin","trend","soc","A","stat","stoch","B","abm","net","data","C","micro","econo","behav"];
+
+/* よくある疑問 */
+const FAQ = [
+ {aud:["gen","econ"],q:"金融って、もう仕組みは完成していて、勉強することはないのでは？",
+  one:"完成していません。むしろ、標準モデルの「前提」と現実のズレが、研究の出発点です。",
+  facts:["入門で学ぶ標準モデルの単純な仮定（収益率が正規分布に従う、など）では、2008年の金融危機や2010年5月のフラッシュ・クラッシュのような極端な変動の起きやすさを説明しきれません。","株式の収益率の裾は、正規分布よりはるかに重く、べき乗則に近いことが報告されています（指数は3前後〜3.5程度との報告があります）。","この「裾の重さ」自体は Mandelbrot (1963) 以来知られ、計量ファイナンスも対応を進めてきました。一方で「なぜそうなるのか」を、市場参加者の相互作用から説明する理論は、まだ途上です。"],
+  turn:"市場は、天気や地震と同じく、多数の要素が相互作用する複雑系です。「完成した仕組み」ではなく、観測しながら理解を更新している対象だと捉えられます。暴落が起きやすい構造の解明や、そもそもどこまで予測できるのかの検証は、いまも進行中の研究課題です。",
+  say:"教科書の前提では説明しきれない大変動が、実際に起きている。その仕組みを解く研究が、今も続いているんだ。",
+  care:"「標準理論は無意味」という言い方は避けましょう。標準理論は多くの場面で有効で、この研究はその限界を補う位置づけです。"},
+ {aud:["gen"],q:"経済学部って、実生活に役に立つの？ お金儲けの勉強？",
+  one:"儲け方ではなく、社会の「壊れ方」「広まり方」を構造で読み解く学問です。",
+  facts:["個人の節約術や、株の当て方を教える学問ではありません。","連鎖的な金融危機、感染症の拡大、SNSでのデマの拡散は、いずれも「一人ひとりの判断が相互作用して、大きな現象になる」という共通の構造をもちます。経済物理学は、この構造を定量的に扱います。","研究で使う確率・統計、データ解析、Python などのプログラミングは、データサイエンス、機械学習、金融のリスク管理、経営分析など、幅広い現場で求められる技能です。"],
+  turn:"経済学は「お金」の学問というより、「人々の選択と相互作用」の学問です。その視点は、社会インフラのリスクを数字で扱うときに役立ちます。",
+  say:"お金を増やす方法じゃなくて、社会の仕組みがどう連鎖して壊れたり広まったりするかを、データと数式で扱う学問なんだ。",
+  care:"経済学部全体の話と、経済物理学という一分野の話を混ぜないようにしましょう。「就職に直結する」とは断言しない方が誠実です。"},
+ {aud:["gen","other"],q:"経済学部なのに、なんで物理やプログラミングをやってるの？",
+  one:"相手が「何万人もの相互作用」だから。それを扱う道具が必要になりました。",
+  facts:["現実の人間は、教科書の「合理的な個人」の通りには動きません（行動経済学の知見）。","多数の主体が相互作用する系の性質は、統計力学が長年扱ってきた問題と数学的によく似ています。","実データは数千万〜億件の規模になることもあり、計算機での処理とシミュレーションが前提になります。"],
+  turn:"現代の科学は、文系・理系の枠を越えて道具を共有しています。経済学自体も、計量経済学や計算手法を使ってきました。物理学の道具は、その中の強力な選択肢の1つです。",
+  say:"人が何万人も影響し合うと、一人ひとりを見ていても分からない現象が出てくる。それを扱える道具が、たまたま物理と計算機にあったんだ。",
+  care:"「物理のほうが上」という含みにならないように。あくまで、問題に合わせて道具を選んでいる、という説明が誠実です。"},
+ {aud:["gen","econ"],q:"で、結局、株価は予測できるの？",
+  one:"「次の方向」の予測と、「リスクの構造」の理解は別の話です。後者に取り組んでいます。",
+  facts:["価格の次の動きの「方向」を当てるのは、きわめて難しいことが知られています（効率的市場仮説とも整合します）。","一方で、変動の「大きさ」には記憶があり、大きな変動の後には大きな変動が続きやすい傾向（ボラティリティ・クラスタリング）があります。","極端な値動きがどれくらいの頻度で起きるかにも、統計的な構造があります。"],
+  turn:"目的は「儲けるための予測」ではなく、リスク管理や市場設計、市場の安定性の理解です。",
+  say:"明日の上がり下がりを当てる研究じゃなくて、どれくらい荒れやすいか、極端な動きがどう起きるかの構造を調べているんだ。",
+  care:"「暴落を予測できる」とは言わないようにしましょう。予測可能性そのものが、研究対象です。"},
+{"aud": ["gen"], "q": "経済物理学って、結局なんですか？ 一言でいうと？", "one": "たくさんの人が影響し合って生まれる現象を、物理の考え方とデータで調べる学問です。", "facts": ["対象は、金融市場の変動、SNSの流行、渋滞、感染症の広がりなど、「個人ではなく集団」で現れる現象です。", "方法の特徴は、まず大量のデータから規則性（たとえば極端な変動の起きやすさ）を確かめ、それを説明する単純なモデルを作ることです。", "この分野の論文は1990年代半ばごろから増えました。社会側を扱う場合は、社会物理学とも呼ばれます。"], "turn": "経済を物理の法則に当てはめる学問というより、「データを最優先にして、集団の仕組みを探る研究姿勢」を指す、と説明する研究者もいます（Bouchaud, 2026）。", "say": "たくさんの人が影響し合うと、一人ひとりを見ても分からない現象が出てくる。それをデータと数式で調べる分野なんだ。", "care": "「経済を物理法則で完全に説明できる」という印象を与えないように。分かっていないことが多い分野です。"},
+{"aud": ["gen", "other"], "q": "物理の人が経済を語るのは、畑違いでは？", "one": "もっともな疑問で、学界でも議論されてきました。一方で、物理と金融は最初から交差していました。", "facts": ["ブラウン運動を数学的にモデル化した最初期の仕事の1つは、1900年のBachelierの博士論文で、株式市場の価格変動を扱ったものでした。アインシュタインの1905年の論文より5年早い仕事です。", "経済物理学には批判もあります。経済学者のGallegatiらは2006年に、経済学の既存研究への理解不足や統計の扱いなどを懸念として指摘しました。この指摘は、経済物理学に好意的な経済学者によるものです。", "近年は、経済学者と物理学者の共著で、エージェントベース・モデルの有用性を論じた例もあります（Farmer & Foley, 2009）。"], "turn": "畑違いかどうかより、問題に合った道具を使っているか、経済学の知見を踏まえているかが問われています。", "say": "確かに畑違いと言われることもあって、実際に議論もある。ただ、お互いの知見を持ち寄る流れも出てきているんだ。", "care": "「物理が経済学を救う」という言い方は避けましょう。批判にも誠実に触れるほうが、説得力が上がります。"},
+{"aud": ["gen"], "q": "AIがあれば、こういう研究はいらなくなるのでは？", "one": "AIは強力な道具ですが、「なぜそうなるか」を説明する仕事まで置き換えられるとは、まだ言えません。", "facts": ["機械学習は、予測や分類の道具として、この分野の研究でも使われます。", "一方、極端な暴落のような出来事は数が少なく、データから学ぶのが難しい面があります。", "また、市場は参加者の行動によって変わるため、過去のパターンがそのまま続くとは限りません。"], "turn": "予測の精度と、仕組みの理解は別の目標です。後者は、制度や市場の設計を考えるときに必要になります。", "say": "AIは道具として使うよ。ただ、予測できることと、なぜそうなるかが分かることは別だと思っているんだ。", "care": "AIの限界を断定しないようにしましょう。使える場面も多い、と添えると誠実です。"},
+{"aud": ["gen"], "q": "暴落は防げるようになるの？", "one": "完全に防げるとは言えません。起きやすい仕組みを理解し、被害を小さくする制度づくりに役立てる研究です。", "facts": ["2010年5月のフラッシュ・クラッシュのように、短時間で価格が急落する出来事が実際に起きています。", "市場には、急な値動きを一時的に止める仕組み（サーキットブレーカーなど）が導入されています。", "こうした仕組みが、どんな条件でどれだけ効くかを調べるために、シミュレーションが使われることがあります。"], "turn": "暴落を「当てる」のではなく、「起きにくく、広がりにくくする」ことを目標にします。", "say": "止められると断言はできないけど、どんな条件で荒れやすいかが分かれば、仕組みの設計に生かせるんだ。", "care": "「防げる」「予測できる」と言い切らないようにしましょう。"},
+{"aud": ["other"], "q": "人間は粒子じゃないのに、物理の方法が使えるの？", "one": "人間を粒子とみなすわけではありません。多数が集まったときの、統計的な性質に注目しています。", "facts": ["個人差は、集団全体の統計では打ち消し合う部分があります。その部分ではなく、集団として共通して現れる規則性を調べます。", "たとえば、株式の収益率で極端な値が起きやすいという特徴は、複数の市場で見られると報告されています。", "一方、人間は学習して行動を変えるため、物理の法則のような不変性は期待できません。得られるのは「法則」というより、条件つきの経験則です。"], "turn": "分子の動きを全部追わなくても気体の性質が分かるように、集団を要約する発想を借りています。ただし、適用できる範囲は慎重に見極めます。", "say": "人を粒子と見ているわけじゃなくて、大勢になったときの共通の傾向を調べているんだ。人は学習するから、法則というより経験則に近いけどね。", "care": "「社会にも物理法則がある」と言い切らないようにしましょう。"},
+{"aud": ["other"], "q": "仮想の市場を作って、本物と同じになるの？", "one": "同じにはなりません。目的は、「最小限のルールで、どの現象が自然に出てくるか」を調べることです。", "facts": ["現実の市場を細部まで写すのではなく、特徴的な現象（極端な変動の起きやすさなど）が再現されるかを見ます。", "再現できても、そのモデルが正しいとは限りません。別の仕組みが同じ現象を生むことがあるためです。", "そこで、複数の特徴を同時に再現できるか、別のデータでも説明できるかを確かめます。"], "turn": "地図が現実そのものではないように、モデルは目的に合わせた単純化です。何を省いたかを明示することが大事です。", "say": "本物そっくりに作るのが目的じゃなくて、これだけのルールでこの現象が出るのかを確かめる道具なんだ。", "care": "「再現できた＝正しい」と言わないようにしましょう。"},
+{"aud": ["other"], "q": "べき乗則って本当？ 当てはめただけでは？", "one": "鋭い指摘です。直線に見えることと、本当にべき乗則であることは別で、統計的な検証が必要です。", "facts": ["データの裾が両対数グラフで直線に見えても、対数正規分布など別の分布で説明できることがあります（Clauset らの指摘）。", "裾の指数の推定値は、どこから裾とみなすかで変わります。株式収益率の指数は3前後〜3.5程度との報告があり、1つの値に決まるわけではありません。", "そのため、適合度検定や、他の分布との比較を行うことが推奨されています。"], "turn": "べき乗則かどうかは結論ではなく、検証する仮説です。大事なのは、極端な事象がどれくらいの頻度で起きるかを見積もれることです。", "say": "直線に見えただけでは言えないから、他の分布と比べて検定するところまでやるのが大事なんだ。", "care": "「べき乗則は普遍的に成り立つ」と言わないようにしましょう。"},
+{"aud": ["econ"], "q": "効率的市場仮説と矛盾しないの？", "one": "必ずしも矛盾しません。多くの場合、問いの対象が違います。", "facts": ["効率的市場仮説（弱い形）は、過去の価格だけから将来の方向を予測して、継続的に超過収益を得るのは難しい、という主張です。", "経済物理学が主に扱うのは、「変動の大きさ」や「極端な値動きの起きやすさ」の統計的な構造です。方向の予測可能性とは別の話です。", "一方、価格がなぜ大きく動くのかについては、立場が分かれます。Bouchaudは、市場内部の相互作用による内因的な要因の重要性を主張しています。"], "turn": "効率的市場仮説を否定する研究というより、仮説が直接は答えない問い（極端事象の成り立ち）を扱う研究と位置づけられます。ただし、これも見解が分かれます。", "say": "方向を当てる話じゃなくて、どれくらい荒れるかの構造の話だから、効率的市場仮説とは別の問いなんだ。", "care": "「効率的市場仮説は誤り」と断定しないようにしましょう。"},
+{"aud": ["econ"], "q": "授業（ミクロ・マクロ・計量）とどうつながるの？", "one": "特に近いのは計量経済学と確率統計です。ミクロ経済学や金融論とも接点があります。", "facts": ["計量経済学・時系列分析：ボラティリティ・クラスタリングや ARCH／GARCH など、変動の大きさのモデル化は直接つながります。", "ミクロ経済学・金融論：市場の価格形成（マーケット・マイクロストラクチャー）は、取引ルールと情報の非対称性を扱い、ディーラーモデルと問題意識を共有します。", "確率統計・線形代数・プログラミング：どの分野でも土台になります。物理の専門知識は必須ではなく、必要に応じて学べます。"], "turn": "経済学部の学びを置き換えるのではなく、その上に積む道具として、物理や計算が加わります。", "say": "授業の計量や確率がそのまま土台になっているよ。そこに、シミュレーションや確率過程が加わる感じかな。", "care": "相手の履修状況や関心に合わせて、例を選びましょう。"}
+];
+
+/* 作業 3ステップ */
+const STEPS = [
+ {no:"STEP 1",t:"観察",sub:"データ解析",d:"何年分もの市場データや社会データをプログラムで処理し、そこに隠れた法則を探します。",
+  ex:"たとえば「この為替の動きには、どんな特徴があるか」を、数千万件の取引記録から調べる。",tool:"Python／pandas／NumPy／matplotlib",out:"分布の形、自己相関、べき指数などの統計量",q:"データに繰り返し現れる規則性は何か？",icon:1},
+ {no:"STEP 2",t:"仮想実験",sub:"シミュレーション",d:"PCの中に仮想の市場や社会と、数千人の人間（エージェント）を作って動かし、暴落や流行が再現できるかを試します。",
+  ex:"売買ルールを少し変えて動かし、大きな変動の起きやすさがどう変わるかを見る。",tool:"Python／Numba／乱数・モンテカルロ法",out:"再現された時系列と分布、ルールを変えた比較",q:"どんなルールがあれば、同じ現象が自然に起きるか？",icon:2},
+ {no:"STEP 3",t:"理論構築",sub:"論文・数式",d:"世界中の最新論文を読み、現実のデータを説明できる数理モデルを組み立てます。",
+  ex:"確率過程の方程式で、観察された規則性を解析的に導けるかを試す。",tool:"論文（arXiv など）、確率過程の解析、数式処理",out:"数理モデル、解析的な結果、論文",q:"なぜそうなるのかを、数式で説明できるか？",icon:3}
+];
+
+/* 位置づけと限界 */
+const LIMS = [
+ {h:"経済物理学は、経済学の主流ではありません",p:"物理学者を中心に発展した学際分野で、経済学の主流とは別の流れとして育ってきました。経済学者からは、経済学の既存研究への理解不足や統計の扱いなどについて懸念が示されています（例：Gallegati et al., 2006。これは経済物理学に好意的な経済学者による指摘です）。"},
+ {h:"べき乗則の当てはめには、慎重さが必要です",p:"データの裾が直線に見えることと、本当にべき乗則に従うことは別の話です。他の分布（対数正規分布や引き伸ばし指数分布など）との区別には、適合度検定が必要です（Clauset–Shalizi–Newman, 2009）。"},
+ {h:"「再現できた」は「正しい」の証明ではありません",p:"シミュレーションが現実の特徴を再現しても、別の機構が同じ特徴を生んでいる可能性は残ります。機構を切り分けて検証する作業が欠かせません。"},
+ {h:"暴落の予測は、確立していません",p:"暴落の起きやすい構造の理解は進んでいますが、いつ起きるかを確実に予測できる手法は確立していません。「予測できる」と言い切らないことが、この分野への信頼につながります。"},
+ {h:"できていることも、あります",p:"高頻度データの整理を通じて、価格変動の経験則（stylized facts）を体系的にまとめ、モデルが満たすべき条件を明確にしました。また、極端な事象をミクロな相互作用から説明しようとする視点を提示しました。計量ファイナンスや行動経済学と補完し合う関係にあります。"},
+ {h:"この画面について",p:"内容は学習・説明用の要約です。グラフはすべて模式図または簡易シミュレーションで、実データではありません。PUCKとディーラーモデルの図は、原論文の式（Takayasu et al. 2006、Mizuno et al. 2007、Yamada et al. 2009）を自分のコードで計算した模式図で、論文の図そのものではありません。",refs:["Gallegati, Keen, Lux &amp; Ormerod, “Worrying trends in econophysics”, Physica A 370, 1 (2006)","Clauset, Shalizi &amp; Newman, SIAM Review 51, 661 (2009)","Bouchaud, “Mandelbrot, Financial Markets and the Origins of Econophysics”, arXiv:2602.02078"]}
+];
+
+/* ============================================================
+   共通ユーティリティ
+   ============================================================ */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SVGNS="http://www.w3.org/2000/svg";
+const state={mode:"gen",sel:"core"};
+let cleanups=[];
+function runCleanups(){cleanups.forEach(f=>{try{f()}catch(e){}});cleanups=[]}
+function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+
+/* ============================================================
+   ネットワーク図
+   ============================================================ */
+const svg=$("#map");
+const gEdges=document.createElementNS(SVGNS,"g"), gPart=document.createElementNS(SVGNS,"g"), gNodes=document.createElementNS(SVGNS,"g");
+svg.append(gEdges,gPart,gNodes);
+const edgeEls=[], particles=[];
+
+function el(name,attrs={},parent){const e=document.createElementNS(SVGNS,name);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+
+function buildMap(){
+  EDGES.forEach(([a,b,t])=>{
+    const A=NODES[a],B=NODES[b];
+    let d;
+    if(t==="rel"){const mx=(A.x+B.x)/2,my=(A.y+B.y)/2;const dx=B.x-A.x,dy=B.y-A.y;const nx=-dy*0.18,ny=dx*0.18;d=`M${A.x},${A.y} Q${mx+nx},${my+ny} ${B.x},${B.y}`}
+    else if(a==="core"&&(b==="fin"||b==="soc")){const mx=(A.x+B.x)/2,my=(A.y+B.y)/2;d=`M${A.x},${A.y} Q${mx+(b==="fin"?-14:14)},${my+10} ${B.x},${B.y}`}
+    else d=`M${A.x},${A.y} L${B.x},${B.y}`;
+    const p=el("path",{d,class:"edge "+t,"data-a":a,"data-b":b},gEdges);
+    edgeEls.push(p);
+    const len=p.getTotalLength();
+    const n=t==="hier"?1:1;
+    for(let i=0;i<n;i++){
+      const c=el("circle",{r:t==="rel"?2:2.4,class:"ptc",opacity:0},gPart);
+      particles.push({c,p,len,off:Math.random(),sp:(0.05+Math.random()*0.04)*(t==="rel"?1.1:1),a,b});
+    }
+  });
+  ORDER.forEach(id=>{
+    const n=NODES[id];
+    const g=el("g",{class:`node ${n.kind}${n.star?" star":""}`,"data-id":id,tabindex:0,role:"button","aria-label":n.title},gNodes);
+    if(n.star&&!RM){[0,1.6].forEach(b=>{const c=el("circle",{cx:n.x,cy:n.y,r:n.r,class:"pulse","pointer-events":"none"},g);
+      const a1=el("animate",{attributeName:"r",from:n.r,to:n.r*2.2,dur:"3.2s",begin:b+"s",repeatCount:"indefinite"},c);
+      const a2=el("animate",{attributeName:"stroke-opacity",from:.7,to:0,dur:"3.2s",begin:b+"s",repeatCount:"indefinite"},c)})}
+    const body=el("g",{class:"body"},g);
+    el("circle",{cx:n.x,cy:n.y,r:n.r,class:"c"},body);
+    if(!n.inside)el("circle",{cx:n.x,cy:n.y,r:n.kind==="area"?4:3,class:"dot"},body);
+    let y=n.inside?n.y-2:n.y+n.r+17;
+    n.label.forEach((ln,i)=>{const t=el("text",{x:n.x,y:y+i*(n.inside?22:17),"text-anchor":"middle",class:"main"},body);t.textContent=ln});
+    if(n.labelEn){const t=el("text",{x:n.x,y:y+n.label.length*17+1,"text-anchor":"middle",class:"en"},g);t.textContent=n.labelEn}
+    if(n.star){
+      const by=y+n.label.length*17+6;
+      const bg=el("g",{class:"badge-svg"},g);
+      el("rect",{x:n.x-62,y:by,width:124,height:22,rx:11},bg);
+      const t=el("text",{x:n.x,y:by+15,"text-anchor":"middle"},bg);t.textContent="★ 現在地 / 専門";
+    }
+    g.addEventListener("click",()=>select(id));
+    g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(id)}});
+  });
+  // chips (mobile)
+  const chips=$("#chips");
+  ORDER.forEach(id=>{const b=document.createElement("button");b.textContent=NODES[id].title;b.dataset.id=id;b.addEventListener("click",()=>select(id,true));chips.appendChild(b)});
+}
+
+function applySelection(){
+  const id=state.sel;
+  const near=new Set([id]);
+  EDGES.forEach(([a,b])=>{if(a===id)near.add(b);if(b===id)near.add(a)});
+  svg.classList.add("dim");
+  $$(".node",svg).forEach(g=>{const i=g.dataset.id;g.classList.toggle("sel",i===id);g.classList.toggle("near",near.has(i))});
+  edgeEls.forEach(p=>p.classList.toggle("act",p.dataset.a===id||p.dataset.b===id));
+  $$("#chips button").forEach(b=>b.classList.toggle("sel",b.dataset.id===id));
+}
+
+/* データの流れ（パーティクル） */
+let t0=performance.now(),raf;
+function tick(now){
+  const t=(now-t0)/1000;
+  particles.forEach(P=>{
+    const act=P.p.classList.contains("act");
+    const s=((t*P.sp*(act?1.6:1))+P.off)%1;
+    const pt=P.p.getPointAtLength(s*P.len);
+    P.c.setAttribute("cx",pt.x);P.c.setAttribute("cy",pt.y);
+    P.c.setAttribute("opacity",(Math.sin(s*Math.PI)*(act?0.95:0.45)).toFixed(3));
+  });
+  raf=requestAnimationFrame(tick);
+}
+function startFlow(){if(RM)return;cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelAnimationFrame(raf);else if($("#v-map").classList.contains("on"))startFlow()});
+
+/* ============================================================
+   詳細パネル
+   ============================================================ */
+function select(id,scroll){
+  state.sel=id;applySelection();renderPanel();
+  if(scroll&&matchMedia("(max-width:1100px)").matches){$("#panel").scrollIntoView({behavior:RM?"auto":"smooth",block:"start"})}
+}
+const DECKFOR={core:"core",fin:"fin",trend:"trend",soc:"soc"};
+function renderPanel(){
+  runCleanups();
+  const n=NODES[state.sel],m=state.mode,P=$("#panel");
+  let h=`<div class="ptag">${n.tag}</div><h2>${n.title}</h2><div class="en">${n.en}</div>`;
+  if(n.star)h+=`<div class="badge">★ 現在地 / 専門</div>`;
+  h+=`<div class="toggle" data-m="${m}" role="group" aria-label="説明の難易度"><span class="thumb"></span>
+      <button data-m="gen" aria-pressed="${m==="gen"}">一般向け翻訳</button>
+      <button data-m="exp" aria-pressed="${m==="exp"}">専門モード</button></div>`;
+  h+=`<div class="pbody ${m}">`;
+  if(m==="gen"){
+    const g=n.gen;
+    h+=`<p class="lead">${g.lead}</p>`;
+    if(g.analogy)h+=`<div class="analogy"><b>たとえるなら</b>${g.analogy}</div>`;
+    if(g.points&&g.points.length)h+=`<ul>${g.points.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+    if(g.note)h+=`<div class="note">${g.note}</div>`;
+  }else{
+    const e=n.exp;
+    (e.paras||[]).forEach((p,i)=>{h+=`<p${i===0?' class="lead"':""}>${p}</p>`});
+    (e.eq||[]).forEach(q=>{h+=`<div class="eq"><span class="cap">${q.c}</span>${q.f}</div>`});
+    if(e.table){h+=`<table class="cmp">${e.table.map((r,i)=>`<tr>${r.map(c=>i===0?`<th>${c}</th>`:`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;if(e.tnote)h+=`<div class="note">${e.tnote}</div>`}
+    if(e.widget)[].concat(e.widget).forEach(k=>{h+=`<div data-w="${k}"></div>`});
+    if(e.lim)h+=`<div class="lim">${e.lim}</div>`;
+    if(e.kw&&e.kw.length)h+=`<div class="kws">${e.kw.map(k=>`<span>${k}</span>`).join("")}</div>`;
+    if(e.refs&&e.refs.length)h+=`<div class="refs"><b>参考文献・出典</b><br>${e.refs.join("<br>")}</div>`;
+  }
+  h+=`</div>`;
+  if(n.related&&n.related.length)h+=`<div class="related"><h4>関連する領域</h4>${n.related.map(r=>`<button data-id="${r}">${NODES[r].title}</button>`).join("")}</div>`;
+  if(DECKFOR[state.sel])h+=`<button class="deckbtn" data-deck="${DECKFOR[state.sel]}">▶ スライドで見る（約${state.sel==="core"?3:2}分）</button>`;
+  P.innerHTML=h;
+  $$(".toggle button",P).forEach(b=>b.addEventListener("click",()=>{state.mode=b.dataset.m;renderPanel()}));
+  $$(".related button",P).forEach(b=>b.addEventListener("click",()=>select(b.dataset.id)));
+  $$("[data-w]",P).forEach(w=>{if(WIDGETS[w.dataset.w]){const c=WIDGETS[w.dataset.w](w);if(c)cleanups.push(c)}});
+}
+
+/* ============================================================
+   グラフ描画ヘルパー
+   ============================================================ */
+function plot(o){
+  const W=o.w||420,H=o.h||230,L=44,R=12,T=12,B=32;
+  const lg=Math.log10;
+  const fx=v=>o.xlog?(lg(v)-lg(o.xr[0]))/(lg(o.xr[1])-lg(o.xr[0])):(v-o.xr[0])/(o.xr[1]-o.xr[0]);
+  const fy=v=>o.ylog?(lg(v)-lg(o.yr[0]))/(lg(o.yr[1])-lg(o.yr[0])):(v-o.yr[0])/(o.yr[1]-o.yr[0]);
+  const sx=v=>L+fx(v)*(W-L-R), sy=v=>H-B-fy(v)*(H-T-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria||"グラフ"}">`;
+  const xt=o.xlog?pw(o.xr):nice(o.xr,5), yt=o.ylog?pw(o.yr,o.ystep||1):nice(o.yr,4);
+  const lab=(v,log)=>log?`<tspan>10</tspan><tspan dy="-4" font-size="7">${Math.round(lg(v))}</tspan>`:fmt(v);
+  xt.forEach(v=>{const x=sx(v);s+=`<line class="gr" x1="${x}" x2="${x}" y1="${T}" y2="${H-B}"/><text class="tk" x="${x}" y="${H-B+13}" text-anchor="middle">${lab(v,o.xlog)}</text>`});
+  yt.forEach(v=>{const y=sy(v);s+=`<line class="gr" x1="${L}" x2="${W-R}" y1="${y}" y2="${y}"/><text class="tk" x="${L-6}" y="${y+3}" text-anchor="end">${lab(v,o.ylog)}</text>`});
+  s+=`<line class="ax" x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}"/><line class="ax" x1="${L}" x2="${L}" y1="${T}" y2="${H-B}"/>`;
+  if(o.xl)s+=`<text class="lb" x="${(L+W-R)/2}" y="${H-3}" text-anchor="middle">${o.xl}</text>`;
+  if(o.yl)s+=`<text class="lb" transform="translate(11 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">${o.yl}</text>`;
+  o.series.forEach(se=>{
+    let d="",pen=false;
+    se.pts.forEach(([x,y])=>{
+      if(!isFinite(x)||!isFinite(y)||y<o.yr[0]||y>o.yr[1]||x<o.xr[0]||x>o.xr[1]){pen=false;return}
+      d+=(pen?"L":"M")+sx(x).toFixed(1)+","+sy(y).toFixed(1);pen=true;
+    });
+    s+=`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.w||1.6}" ${se.dash?`stroke-dasharray="${se.dash}"`:""} stroke-linejoin="round"/>`;
+  });
+  let lx=L+10,ly=T+8;
+  if(o.lg==="bl")ly=H-B-8-(o.series.length-1)*15-6;
+  if(o.lg==="mr"){lx=W-R-150;ly=(T+H-B)/2-10}
+  o.series.forEach((se,i)=>{if(!se.name)return;s+=`<line x1="${lx}" x2="${lx+16}" y1="${ly+i*15}" y2="${ly+i*15}" stroke="${se.color}" stroke-width="2" ${se.dash?`stroke-dasharray="${se.dash}"`:""}/><text class="lb" x="${lx+22}" y="${ly+i*15+3.5}">${se.name}</text>`});
+  return s+"</svg>";
+}
+function pw([a,b],step=1){const r=[];for(let k=Math.ceil(Math.log10(a));k<=Math.floor(Math.log10(b));k+=step)r.push(Math.pow(10,k));return r}
+function nice([a,b],n){const raw=(b-a)/n,mag=Math.pow(10,Math.floor(Math.log10(raw)));const st=[1,2,2.5,5,10].map(x=>x*mag).find(x=>x>=raw)||raw;const r=[];for(let v=Math.ceil(a/st)*st;v<=b+1e-9;v+=st)r.push(+v.toFixed(10));return r}
+function fmt(v){return Math.abs(v)>=1000?v.toLocaleString("en"):(+v.toFixed(2)).toString()}
+function wrap(title,inner,cap){return `<figure class="widget" style="margin-left:0;margin-right:0"><div class="wt">${title}</div>${inner}<div class="wcap">${cap}</div></figure>`}
+function slider(id,min,max,step,val,label,unit=""){return `<div class="wctrl"><label for="${id}">${label}</label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><output id="${id}o">${val}${unit}</output></div>`}
+
+/* ============================================================
+   ウィジェット
+   ============================================================ */
+function erfc(z){ // z>=0
+  if(z>3){const e=Math.exp(-z*z)/(z*Math.sqrt(Math.PI));return e*(1-1/(2*z*z)+3/(4*Math.pow(z,4)))}
+  const t=1/(1+0.3275911*z);
+  return t*(0.254829592+t*(-0.284496736+t*(1.421413741+t*(-1.453152027+t*1.061405429))))*Math.exp(-z*z);
+}
+const WIDGETS={
+ tail(root){
+  const g=[],p=[];
+  for(let x=0.3;x<=20;x*=1.04){g.push([x,erfc(x/Math.SQRT2)]);p.push([x,0.3173*Math.pow(x,-3)])}
+  root.innerHTML=wrap("正規分布 vs べき乗則：大きな変動の起きやすさ（模式図）",
+   plot({xlog:true,ylog:true,xr:[0.3,20],yr:[1e-16,1],ystep:3,lg:"bl",xl:"変動の大きさ x（標準偏差を単位とする）",yl:"超える確率",aria:"正規分布とべき乗則の裾の比較",
+     series:[{pts:g,color:"#9aa1ad",name:"正規分布"},{pts:p,color:"#e3b15c",name:"べき乗則（傾き −3）"}]}),
+   "標準偏差の10倍の変動は、正規分布なら約10<sup>−23</sup>の確率ですが、傾き−3のべき乗則では約3×10<sup>−4</sup>。同じ「ふだんの変動」でも、極端な値の起きやすさは桁違いです。傾き−3は株式収益率で報告された値を例示したもので、実データそのものではありません。");
+ },
+ decay(root){
+  const e=[],p=[];
+  for(let t=1;t<=100;t*=1.05){e.push([t,Math.exp(-(t-1)/5)]);p.push([t,Math.pow(t,-1)])}
+  root.innerHTML=wrap("話題の減衰：指数的 vs べき的（模式図）",
+   plot({xlog:true,ylog:true,xr:[1,100],yr:[1e-4,1],lg:"bl",xl:"バーストからの経過時間",yl:"相対的な活動量",aria:"指数的減衰とべき的減衰の比較",
+     series:[{pts:e,color:"#9aa1ad",name:"指数的に減衰"},{pts:p,color:"#e3b15c",name:"べき的に減衰"}]}),
+   "両対数グラフでは、べき的な減衰は直線になります。指数的な減衰は急に落ち込みます。傾き−1は例示で、実データの指数ではありません（実測では指数がいくつかのクラスに分かれると報告されています）。");
+ },
+ puck(root){
+  /* Takayasu–Mizuno–Takayasu (2006) Eq.(4) / Mizuno–Takayasu–Takayasu (2007)：雑音を除いた価格 P̂ の運動方程式を数値で再現 */
+  const N=40000,Ms=[4,16,64];const eps=new Float64Array(N);const gen=()=>{for(let i=0;i<N;i++)eps[i]=randn()};gen();
+  root.innerHTML=wrap("PUCKモデルの再現：ポテンシャルの強さ b と拡散（Takayasu et al. 2006 / Mizuno et al. 2007 の式を自作コードで計算）",
+   `<div id="pk"></div><div id="pk2"></div>${slider("pb",-1.5,1.9,0.1,1.0,"b：引力(＋)／斥力(−)")}${slider("pm",0,2,1,1,"移動平均の長さ M（4／16／64）")}<div class="wctrl"><button id="pr">ノイズを引き直す</button></div><div class="wread" id="pread"></div>`,
+   "計算しているのは、データから雑音を除いた価格 P̂ の式 P̂(t+1)−P̂(t) = −[b/(M−1)](P̂(t)−P<sub>M</sub>(t)) + f(t)（f はガウス雑音，P<sub>M</sub> は P̂ の過去M点の平均）です。原論文の図の画像ではなく、同じ式を自分で計算した模式図で、実データではありません。上の図：時系列。下の図：時間幅 T ごとの価格変化の標準偏差 σ(T)（実線）と、b=0 の純粋なランダムウォーク（点線）。T が M より十分長いと、比は理論値 2/(2+b) に近づきます（論文の理論範囲は −2＜b＜2）。");
+  const sl=$("#pb",root),out=$("#pbo",root),sm=$("#pm",root),mo=$("#pmo",root);
+  function simulate(b,M){const P=new Float64Array(N);for(let t=M;t<N;t++){let s=0;for(let k=1;k<=M;k++)s+=P[t-k];P[t]=P[t-1]-(b/(M-1))*(P[t-1]-s/M)+eps[t]}return P}
+  function sdev(P,T,M){let s=0,s2=0,n=0;for(let i=M;i+T<P.length;i+=Math.max(1,T>>2)){const d=P[i+T]-P[i];s+=d;s2+=d*d;n++}return Math.sqrt(s2/n-(s/n)*(s/n))}
+  function run(){
+    const b=+sl.value,M=Ms[+sm.value];out.textContent=b.toFixed(1);mo.textContent=M;
+    const P=simulate(b,M),P0=simulate(0,M);
+    const n0=Math.max(M,0),W=400,pts=[],pm=[];
+    for(let t=n0;t<n0+W;t++){pts.push([t-n0,P[t]]);let s=0;for(let k=0;k<M;k++)s+=P[t-k];pm.push([t-n0,s/M])}
+    const ys=pts.map(a=>a[1]),lo=Math.min(...ys),hi=Math.max(...ys),pad=(hi-lo)*0.08+0.5;
+    $("#pk",root).innerHTML=plot({xr:[0,W],yr:[lo-pad,hi+pad],xl:"時間（ステップ）",yl:"P̂（任意単位）",aria:"PUCKモデルの時系列",series:[{pts,color:"#e3b15c",name:"P̂(t)",w:1.3},{pts:pm,color:"#6cc4c0",name:"P_M(t)",w:1.2,dash:"4 3"}]});
+    const Ts=[1,2,4,8,16,32,64,128,256,512,1024],A=[],B0=[];
+    Ts.forEach(T=>{A.push([T,sdev(P,T,M)]);B0.push([T,sdev(P0,T,M)])});
+    const all=A.concat(B0).map(a=>a[1]);
+    $("#pk2",root).innerHTML=plot({xr:[1,1024],yr:[Math.pow(10,Math.floor(Math.log10(Math.min(...all)))),Math.pow(10,Math.ceil(Math.log10(Math.max(...all))))],xlog:true,ylog:true,xl:"時間幅 T",yl:"σ(T)",aria:"価格変化の標準偏差と時間幅の関係（両対数）",lg:"bl",series:[{pts:A,color:"#e3b15c",name:"このb",w:1.8},{pts:B0,color:"#9aa3b2",name:"b=0（ランダムウォーク）",w:1.3,dash:"2 3"}]});
+    const r=A[A.length-1][1]/B0[B0.length-1][1],th=2/(2+b);
+    const sh=Math.log(A[3][1]/A[0][1])/Math.log(8);
+    $("#pread").textContent=`T=1024 での σ の比：${r.toFixed(2)}　／　理論値 2/(2+b)：${th.toFixed(2)}　（短い時間 T=1→8 の傾き ≈ ${sh.toFixed(2)}、b=0 なら 0.5）。`+(b>0.05?" b＞0：引力があると短い時間では拡散が遅くなり、長い時間では通常拡散に戻ります。":b<-0.05?" b＜0：斥力があると短い時間で拡散が速く、長い時間では通常拡散に戻ります。":"");
+  }
+  sl.addEventListener("input",run);sm.addEventListener("input",run);$("#pr",root).addEventListener("click",()=>{gen();run()});run();
+ },
+ dealer(root){
+  /* Yamada–Takayasu–Ito–Takayasu, PRE 79, 051120 (2009) Model 1：2人のディーラー（連続極限で厳密解） */
+  root.innerHTML=wrap("2人のディーラーモデル（Model 1）：取引間隔の分布",
+   `<div id="dp"></div><div id="ds"></div>${slider("dl",20,80,5,40,"スプレッド L（1歩の幅を1とした単位）")}<div class="wctrl"><button id="dr">もう一度シミュレーション</button></div><div class="wread" id="dread"></div>`,
+   "論文の Model 1 の設定を、1歩 = ±1 の離散時間で再現した模式図です：各ディーラーの仲値が毎ステップ ±1 動き、2人の差が L 以上になると取引が成立し、取引価格＝2人の仲値の平均、両者の仲値はその価格に揃えられます。実線は連続極限での第一通過時間の標準的な厳密解（級数）、薄い色の点線は理論の裾の傾き exp[−(π/2L)²I] です（論文の式 Q₁(I) の裾 ∝ exp[−(cπ/2L)²I]、c=1）。実データではありません。");
+  const sl=$("#dl",root),out=$("#dlo",root);
+  function run(){
+    const L=+sl.value;out.textContent=L;
+    let p1=0,p2=0,last=0;const ints=[],price=[0];let pm=0;
+    const TICKS=1200000;
+    for(let t=1;t<=TICKS;t++){
+      p1+=Math.random()<0.5?1:-1;p2+=Math.random()<0.5?1:-1;
+      if(Math.abs(p1-p2)>=L){const m=(p1+p2)/2;ints.push(t-last);last=t;price.push(m);p1=m;p2=m}
+    }
+    const mean=ints.reduce((a,b)=>a+b,0)/ints.length,lam=Math.pow(Math.PI/(2*L),2);
+    const S=t=>{let s=0;for(let n=0;n<60;n++){const k=2*n+1;s+=((n%2?-1:1)/k)*Math.exp(-k*k*lam*t)}return 4/Math.PI*s};
+    const srt=ints.slice().sort((a,b)=>a-b),emp=[],th=[],tail=[];
+    const tmax=Math.max(...ints)*0.95;
+    for(let i=0;i<srt.length;i+=Math.max(1,Math.floor(srt.length/160)))emp.push([srt[i],1-i/srt.length]);
+    for(let k=0;k<=80;k++){const t=tmax*k/80;th.push([t,S(t)])}
+    const c0=S(mean*1.2)/Math.exp(-lam*mean*1.2);
+    for(let k=0;k<=80;k++){const t=tmax*k/80;tail.push([t,c0*Math.exp(-lam*t)])}
+    const ymin=Math.pow(10,Math.floor(Math.log10(Math.max(1/ints.length,1e-4))));
+    $("#dp",root).innerHTML=plot({xr:[0,tmax],yr:[ymin,1],ylog:true,xl:"取引間隔 I（ステップ）",yl:"P(間隔 ＞ I)",aria:"取引間隔の累積分布（片対数）",lg:"bl",series:[{pts:emp,color:"#e3b15c",name:"シミュレーション",w:1.8},{pts:th,color:"#6cc4c0",name:"連続極限の厳密解",w:1.3,dash:"4 3"},{pts:tail,color:"#9aa3b2",name:"理論の裾の傾き",w:1,dash:"2 3"}]});
+    const pr=price.slice(0,150).map((y,i)=>[i,y]),ys=pr.map(a=>a[1]),lo=Math.min(...ys),hi=Math.max(...ys),pd=(hi-lo)*0.1+1;
+    $("#ds",root).innerHTML=plot({xr:[0,Math.max(10,pr.length-1)],yr:[lo-pd,hi+pd],xl:"取引の番号",yl:"取引価格（任意単位）",aria:"取引価格の推移",series:[{pts:pr,color:"#e3b15c",w:1.3}]});
+    $("#dread").textContent=`取引 ${ints.length} 回。平均間隔 ${mean.toFixed(0)} ステップ（理論 L²/2 = ${(L*L/2).toFixed(0)}）。間隔の分布は、指数分布に近い裾をもちます。`;
+  }
+  sl.addEventListener("input",run);$("#dr",root).addEventListener("click",run);run();
+ },
+ hvg(root){
+  /* Luque, Lacasa, Ballesteros, Luque, PRE 80, 046103 (2009)：水平可視性グラフの厳密結果 P(k)=(1/3)(2/3)^(k−2) */
+  root.innerHTML=wrap("水平可視性グラフ：乱数列の次数分布は、分布の形によらない",
+   `<div id="hp"></div><div class="wctrl" id="hb"></div><div class="wread" id="hread"></div>`,
+   "系列の2点 i, j は、間のすべての値が両端より低いとき（x<sub>i</sub>, x<sub>j</sub> ＞ x<sub>n</sub>）に辺で結ばれます。独立な乱数列なら、辺の数の分布は元の確率分布に依らず P(k) = (1/3)(2/3)<sup>k−2</sup> になる、という厳密結果（Luque et al., 2009）を、自作のコード（長さ20000の系列1本）で確かめています。ランダムウォークは独立ではないので、この形から外れます。");
+  const types=[["一様乱数",()=>Math.random()],["正規乱数",randn],["コーシー乱数（裾が重い）",()=>Math.tan(Math.PI*(Math.random()-.5))],["ランダムウォーク（独立でない）",null]];
+  const hb=$("#hb",root);hb.innerHTML=types.map((t,i)=>`<button data-i="${i}">${t[0]}</button>`).join("");
+  function hv(x){const n=x.length,deg=new Int32Array(n);for(let i=0;i<n;i++){let mx=-Infinity;for(let j=i+1;j<n;j++){if(Math.min(x[i],x[j])>mx){deg[i]++;deg[j]++}if(x[j]>mx)mx=x[j];if(x[j]>=x[i])break}}return deg}
+  function run(i){
+    const n=20000,g=types[i][1];let x;
+    if(g)x=Array.from({length:n},g);else{x=[0];for(let t=1;t<n;t++)x.push(x[t-1]+randn())}
+    const d=hv(x),h={};let mean=0;d.forEach(k=>{h[k]=(h[k]||0)+1;mean+=k});mean/=n;
+    const emp=[],th=[];for(let k=2;k<=14;k++){emp.push([k,(h[k]||0)/n]);th.push([k,(1/3)*Math.pow(2/3,k-2)])}
+    $$("button",hb).forEach((b,j)=>b.style.borderColor=j===i?"var(--teal)":"");
+    $("#hp",root).innerHTML=plot({xr:[2,14],yr:[1e-3,1],ylog:true,xl:"次数 k",yl:"P(k)",aria:"水平可視性グラフの次数分布（片対数）",lg:"bl",series:[{pts:th,color:"#6cc4c0",name:"理論 (1/3)(2/3)^(k−2)",w:1.4,dash:"4 3"},{pts:emp,color:"#e3b15c",name:types[i][0],w:1.8}]});
+    $("#hread").textContent=`平均次数 ⟨k⟩ = ${mean.toFixed(2)}（独立な乱数列の理論値は 4）。`;
+  }
+  $$("button",hb).forEach(b=>b.addEventListener("click",()=>run(+b.dataset.i)));run(0);
+ },
+ hawkes(root){
+  /* Kanazawa & Sornette, PRL 125, 138301 (2020) Eq.(1)：ν(t)=ν0+n Σ h(t−t_i)，h(t)=(1/τ)e^{−t/τ} */
+  root.innerHTML=wrap("自己励起過程（Hawkes）：1つの出来事が次の出来事を呼ぶ",
+   `<div id="hk"></div>${slider("hn",0,0.95,0.05,0.7,"分岐比 n（1つの出来事が直接呼ぶ平均件数）")}<div class="wctrl"><button id="hr">もう一度</button></div><div class="wread" id="hkread"></div>`,
+   "強度 ν(t)=ν₀+n Σ h(t−tᵢ)，記憶核は指数関数 h(t)=e^(−t/τ)/τ（τ=1，ν₀=0.5）の最も単純な場合で、Ogata の thinning 法で自作のコードにより計算しています。平均強度は ν₀/(1−n) に収束します（論文の式）。n が 1 に近づく（臨界）と、イベントが固まって起きるバーストが目立ちます。実データではありません。論文は、臨界点付近で強度の分布が非普遍的なべき乗則 ν^(−1+2ν₀⟨τ⟩) をもつと理論的に示しています（ここでは再現していません）。");
+  const sl=$("#hn",root),out=$("#hno",root);
+  function run(){
+    const n=+sl.value,nu0=0.5,tau=1,T=300;out.textContent=n.toFixed(2);
+    let t=0,ex=0;const ev=[];
+    while(t<T){
+      const lam=nu0+ex;                       /* 現在の強度が上界（指数核は減衰するのみ） */
+      const w=-Math.log(1-Math.random())/lam;
+      ex*=Math.exp(-w/tau);t+=w;
+      if(t>=T)break;
+      if(Math.random()*lam<=nu0+ex){ev.push(t);ex+=n/tau}
+    }
+    const bins=new Array(T).fill(0);ev.forEach(e=>bins[Math.floor(e)]++);
+    const pts=bins.map((c,i)=>[i+0.5,c]),mx=Math.max(...bins,2);
+    const mean=ev.length/T,th=nu0/(1-n);
+    $("#hk",root).innerHTML=plot({xr:[0,T],yr:[0,Math.ceil(mx*1.1)],xl:"時間",yl:"単位時間あたりのイベント数",aria:"Hawkes過程のイベント数の時間変化",series:[{pts,color:"#e3b15c",w:1.2},{pts:[[0,th],[T,th]],color:"#6cc4c0",dash:"4 3",w:1.2,name:"理論の平均 ν₀/(1−n)"}]});
+    $("#hkread").textContent=`イベント総数 ${ev.length}。観測した平均強度 ${mean.toFixed(2)}／理論値 ${th.toFixed(2)}。`;
+  }
+  sl.addEventListener("input",run);$("#hr",root).addEventListener("click",run);run();
+ },
+ pfilter(root){
+  /* Yura, Ohnishi, Yamada, Takayasu & Takayasu, J. Stat. Comput. Simul. 84, 2073 (2014)：PUCKのパーティクルフィルタ。
+     簡略版：M, σ_P, σ_Y は既知とし b のみ推定（論文は b, M, σ_P, σ_Y を同時推定）。 */
+  const M=8,sP=0.005,sY=0.01,TT=1000,TC=500,B1=1,B2=-1.5,NP=800;
+  root.innerHTML=wrap("PUCKの係数 b を1ティックずつ推定する：パーティクルフィルタと「突然変異」",
+   `<div id="pf"></div>${slider("pm",0,0.25,0.025,0.025,"突然変異率 b_mut（粒子の一部を一様分布から引き直す割合）")}<div class="wctrl"><button id="pr">新しい乱数で再計算</button></div><div class="wread" id="pfread">計算中…</div>`,
+   "人工データ（t=500で b が 1 から −1.5 に切り替わる。M=8、σ<sub>P</sub>=0.005、σ<sub>Y</sub>=0.01、粒子数800）を自作のコードで生成し、粒子フィルタで b の事後分布の中央値（実線）を求めた模式図です。灰色の点線は突然変異なし（b_mut=0）。論文は b・M・σ<sub>P</sub>・σ<sub>Y</sub> を同時に推定していますが、ここでは M・σ<sub>P</sub>・σ<sub>Y</sub> を既知とした簡略版で、論文の図そのものや実データではありません。");
+  const sl=$("#pm",root),out=$("#pmo",root),rd=$("#pfread",root);
+  let Y=null,base=null,alive=true;
+  function gen(){
+    const P=new Float64Array(TT+M+1).fill(80);Y=[];
+    for(let t=M;t<TT+M;t++){const b=(t-M)<TC?B1:B2;let s=0;for(let k=1;k<=M;k++)s+=P[t-k];
+      P[t]=P[t-1]-b/(M-1)*(P[t-1]-s/M)+sP*randn();Y.push(P[t]+sY*randn())}
+  }
+  function pf(mut,sb){
+    const hist=new Float64Array(NP*M).fill(Y[0]),b=new Float64Array(NP),w=new Float64Array(NP),med=[0];
+    for(let i=0;i<NP;i++)b[i]=-2.5+5*Math.random();
+    for(let t=1;t<TT;t++){let ws=0;
+      for(let i=0;i<NP;i++){
+        if(Math.random()<mut)b[i]=-2.5+5*Math.random();
+        else{let nb;do{nb=b[i]+sb*randn()}while(nb<-2.5||nb>2.5);b[i]=nb}
+        const o=i*M;let s=0;for(let k=0;k<M;k++)s+=hist[o+k];
+        const pn=hist[o]-b[i]/(M-1)*(hist[o]-s/M)+sP*randn();
+        for(let k=M-1;k>0;k--)hist[o+k]=hist[o+k-1];hist[o]=pn;
+        const d=(Y[t]-pn)/sY;w[i]=Math.exp(-0.5*d*d);ws+=w[i]}
+      if(ws<1e-300){w.fill(1);ws=NP}
+      const nb=new Float64Array(NP),nh=new Float64Array(NP*M);let u=Math.random()/NP,c=w[0]/ws,j=0;
+      for(let i=0;i<NP;i++){const x=u+i/NP;while(x>c&&j<NP-1){j++;c+=w[j]/ws}nb[i]=b[j];for(let k=0;k<M;k++)nh[i*M+k]=hist[j*M+k]}
+      b.set(nb);hist.set(nh);
+      const s=Array.from(b).sort((a,c)=>a-c);med.push(s[NP>>1]);
+    }
+    return med;
+  }
+  function lag(m){for(let t=TC;t<m.length;t++)if(m[t]<0)return t-TC;return null}
+  function draw(m1){
+    const tr=[[0,B1],[TC,B1],[TC,B2],[TT,B2]];
+    const f=a=>a.map((v,i)=>[i,v]);
+    $("#pf",root).innerHTML=plot({lg:"bl",xr:[0,TT],yr:[-2.5,2.5],xl:"ティック",yl:"b の推定（事後分布の中央値）",aria:"パーティクルフィルタによる b の推定",
+      series:[{pts:f(base),color:"#9aa1ad",dash:"2 3",name:"突然変異なし"},{pts:f(m1),color:"#e3b15c",name:"突然変異あり",w:1.6},{pts:tr,color:"#6cc4c0",dash:"4 3",name:"真の b"}]});
+    const l0=lag(base),l1=lag(m1);
+    rd.textContent=`b が 1→−1.5 に切り替わってから、中央値が負になるまでのティック数：突然変異なし ${l0===null?"（期間内に検出されず）":l0}／b_mut=${(+sl.value).toFixed(3)} で ${l1===null?"（期間内に検出されず）":l1}。論文の模擬実験でも、突然変異を入れると切替後の追従が速くなり、大きすぎると推定のゆらぎが増えると報告されています。1回の計算結果なので、乱数により数値は変わります。`;
+  }
+  function full(){
+    rd.textContent="計算中…";
+    setTimeout(()=>{if(!alive)return;gen();base=pf(0,0.025);draw(pf(+sl.value,0.025))},30);
+  }
+  sl.addEventListener("input",()=>{out.textContent=(+sl.value).toFixed(3);if(!Y)return;rd.textContent="計算中…";setTimeout(()=>{if(alive)draw(pf(+sl.value,0.025))},30)});
+  out.textContent=(+sl.value).toFixed(3);
+  $("#pr",root).addEventListener("click",full);full();
+  return()=>{alive=false};
+ },
+ hftlang(root){
+  /* Kanazawa, Sueshige, Takayasu & Takayasu, Phys. Rev. E 98, 052317 (2018) 式(80),(90),(91)：金融ランジュバン方程式（δ分布スプレッド）。
+     単位：L*=1，τ*=1。ジグザグ雑音の標準偏差 A=1/√(2N)，c=c̃·A，p*=p̃*·cτ*，N=100。 */
+  const N=100,A=1/Math.sqrt(2*N);
+  const CASES={weak:{c:0,p:1,n:"弱い（c̃=0）"},strong:{c:2,p:0.1,n:"強い（c̃=2，p̃*=0.1）"},marg:{c:0.5,p:2.5,n:"中間（c̃=0.5，p̃*=2.5）"}};
+  root.innerHTML=wrap("トレンドフォローとジグザグ雑音：金融ランジュバン方程式（高頻度トレーダー模型）",
+   `<div id="hl"></div><div class="wctrl"><label>トレンドフォローの強さ</label><span id="hlb"><button data-k="weak">弱い</button> <button data-k="marg" class="on">中間</button> <button data-k="strong">強い</button></span></div><div class="wread" id="hlread"></div>`,
+   "Δp[T+1] = c τ[T] tanh(Δp[T]/p*) + ジグザグ雑音 + 小さな雑音。τ[T] は取引間隔（平均1の指数乱数）、ジグザグ雑音は連続する2つのガウス乱数の差（N⁻¹ᐟ² のオーダー）です。論文の式(80)を自作のコードでそのまま計算した模式図で、実データでも論文の図でもありません。",);
+  const rd=$("#hlread",root);let cur="marg";
+  function sim(k,T){
+    const cs=CASES[k],c=cs.c*A,pst=Math.max(cs.p*c,1e-12);let xp=randn(),d=0,same=0,diff=0,ac=0,m2=0;const dp=[];
+    for(let t=0;t<T;t++){
+      const tau=-Math.log(1-Math.random()),x=randn(),zig=A*(x-xp)/Math.SQRT2;xp=x;
+      const dn=c*tau*Math.tanh(d/pst)+zig+Math.sqrt(tau/(2*N*N))*randn();
+      if(dn*d>0)same++;else if(dn*d<0)diff++;
+      ac+=dn*d;m2+=dn*dn;d=dn;dp.push(dn);
+    }
+    return{dp,pd:diff/(same+diff),c1:ac/m2};
+  }
+  function run(){
+    const r=sim(cur,100000);
+    let s=0;const pts=r.dp.slice(0,150).map((v,i)=>[i,s+=v/A]);
+    const ys=pts.map(p=>p[1]),lo=Math.floor(Math.min(...ys)-1),hi=Math.ceil(Math.max(...ys)+1);
+    $("#hl",root).innerHTML=plot({lg:"bl",xr:[0,150],yr:[lo,hi],xl:"ティック（取引1回ごと）",yl:"累積した価格変化（ジグザグ雑音の大きさを1）",aria:"金融ランジュバン方程式による価格の動き",series:[{pts,color:"#e3b15c",w:1.4,name:CASES[cur].n}]});
+    rd.textContent=`${CASES[cur].n}：連続する価格変化の符号が逆になる割合 ${(r.pd*100).toFixed(1)}%、1ティックの自己相関 ${r.c1.toFixed(2)}（10万ティック）。論文の完全な微視的シミュレーション（表II）では、逆符号の割合が 弱い61.1%・強い5.1%・中間52.0%、実データ（EBS）が52.1%と報告されています。ここで使っているのは式(80)だけなので、数値は定量的には一致しません（弱い場合の平均場の理論値 2/3 とは一致）。`;
+    $$("#hlb button",root).forEach(b=>b.classList.toggle("on",b.dataset.k===cur));
+  }
+  $$("#hlb button",root).forEach(b=>b.addEventListener("click",()=>{cur=b.dataset.k;run()}));
+  run();
+ },
+ sir(root){
+  root.innerHTML=wrap("感染症の広がり：SIRモデル（模式）",
+   `<div id="sg"></div>${slider("sr",0.5,5,0.1,2.5,"基本再生産数 R₀")}<div class="wread" id="sread"></div>`,
+   "均一に混ざり合う集団を仮定した最も単純なモデルです（回復率 γ=0.1/日、初期の感染者は人口の0.1%）。現実の接触はネットワーク構造をもつため、ここから変わります。実際の感染症のデータではありません。");
+  const sl=$("#sr",root),out=$("#sro",root);
+  function run(){
+    const R0=+sl.value;out.textContent=R0.toFixed(1);
+    const g=0.1,b=R0*g,dt=0.1;let S=0.999,I=0.001,R=0;const s=[],i=[],r=[];let pk=0;
+    for(let k=0;k<=2000;k++){
+      if(k%10===0){const t=k*dt;s.push([t,S*100]);i.push([t,I*100]);r.push([t,R*100])}
+      pk=Math.max(pk,I);
+      const f=(S,I)=>[-b*S*I,b*S*I-g*I,g*I];
+      const k1=f(S,I),k2=f(S+dt/2*k1[0],I+dt/2*k1[1]),k3=f(S+dt/2*k2[0],I+dt/2*k2[1]),k4=f(S+dt*k3[0],I+dt*k3[1]);
+      S+=dt/6*(k1[0]+2*k2[0]+2*k3[0]+k4[0]);I+=dt/6*(k1[1]+2*k2[1]+2*k3[1]+k4[1]);R=1-S-I;
+    }
+    $("#sg",root).innerHTML=plot({lg:"mr",xr:[0,200],yr:[0,100],xl:"日数",yl:"人口に占める割合（%）",aria:"SIRモデルの時間変化",series:[{pts:s,color:"#9aa1ad",name:"未感染 S"},{pts:i,color:"#e3b15c",name:"感染中 I",w:2},{pts:r,color:"#6cc4c0",name:"回復 R"}]});
+    $("#sread",root).textContent=R0<=1?"R₀≦1：1人が平均1人未満にしかうつさないため、流行は広がらず収まります。":`R₀＝${R0.toFixed(1)}：ピーク時の感染中の割合は約${(pk*100).toFixed(0)}%、最終的に感染する割合は約${(R*100).toFixed(0)}%（200日時点）。`;
+  }
+  sl.addEventListener("input",run);run();
+ },
+ ising(root){
+  const L=64;
+  root.innerHTML=wrap("Ising模型：温度で一変する集団のそろい方（簡易シミュレーション）",
+   `<canvas id="ic" width="${L}" height="${L}" aria-label="Ising模型の格子"></canvas>${slider("it",1,4,0.05,3,"温度 T（J/k<sub>B</sub> 単位）")}<div class="wctrl"><button id="irs">ランダムに初期化</button></div><div class="wread" id="iread"></div>`,
+   "黄＝上向き、暗＝下向き。T<sub>c</sub>≈2.27より低温では同じ向きが領域をつくり、高温ではバラバラになります（低温では領域が成長していく様子が見られます）。「みんなが同調すると一気に動く」市場や世論の比喩として使われますが、これは物理模型そのものの挙動です。");
+  const cv=$("#ic",root),ctx=cv.getContext("2d"),img=ctx.createImageData(L,L);
+  let sp=new Int8Array(L*L);function init(){for(let i=0;i<sp.length;i++)sp[i]=Math.random()<0.5?1:-1}init();
+  const sl=$("#it",root),out=$("#ito",root);let T=+sl.value,run=true,id;
+  sl.addEventListener("input",()=>{T=+sl.value;out.textContent=T.toFixed(2)});out.textContent=T.toFixed(2);
+  $("#irs",root).addEventListener("click",init);
+  function step(){
+    const e4=Math.exp(-4/T),e8=Math.exp(-8/T);
+    for(let n=0;n<L*L*2;n++){
+      const x=(Math.random()*L)|0,y=(Math.random()*L)|0,i=y*L+x;
+      const nb=sp[y*L+((x+1)%L)]+sp[y*L+((x+L-1)%L)]+sp[((y+1)%L)*L+x]+sp[((y+L-1)%L)*L+x];
+      const dE=2*sp[i]*nb;
+      if(dE<=0||Math.random()<(dE===4?e4:e8))sp[i]=-sp[i];
+    }
+    let m=0;
+    for(let i=0;i<sp.length;i++){m+=sp[i];const v=sp[i]>0;img.data[4*i]=v?227:20;img.data[4*i+1]=v?177:24;img.data[4*i+2]=v?92:32;img.data[4*i+3]=255}
+    ctx.putImageData(img,0,0);
+    $("#iread",root).textContent=`T＝${T.toFixed(2)}　磁化の大きさ |m| ＝ ${(Math.abs(m)/sp.length).toFixed(2)}　${T<2.269?"（T＜Tc：秩序相）":"（T＞Tc：無秩序相）"}`;
+  }
+  function loop(){if(!run)return;step();id=requestAnimationFrame(loop)}
+  if(RM){step();sl.addEventListener("change",()=>{for(let k=0;k<30;k++)step()})}else loop();
+  return()=>{run=false;cancelAnimationFrame(id)};
+ },
+ vg(root){
+  root.innerHTML=wrap("可視性グラフ：時系列をネットワークに変換",
+   `<div id="vg"></div><div class="wctrl"><button id="vr">新しい時系列を作る</button><span id="vread"></span></div>`,
+   "棒の高さが時系列の値。2本の棒の頭どうしが、間の棒に遮られずに「見える」とき、辺（線）で結びます（Lacasa et al., 2008 の条件）。値はランダムに生成した例です。");
+  function run(){
+    const N=24,y=Array.from({length:N},()=>0.12+Math.random()*0.85),W=440,H=210,L=14,B=18,bw=(W-2*L)/N;
+    const X=i=>L+bw*(i+0.5),Y=v=>H-B-v*(H-B-14);
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="可視性グラフの例">`;let cnt=0;
+    for(let a=0;a<N;a++)for(let b=a+1;b<N;b++){let ok=true;for(let c=a+1;c<b;c++){if(!(y[c]<y[b]+(y[a]-y[b])*(b-c)/(b-a))){ok=false;break}}
+      if(ok){cnt++;s+=`<line x1="${X(a)}" y1="${Y(y[a])}" x2="${X(b)}" y2="${Y(y[b])}" stroke="#6cc4c0" stroke-opacity=".55" stroke-width="1"/>`}}
+    y.forEach((v,i)=>{s+=`<line x1="${X(i)}" x2="${X(i)}" y1="${H-B}" y2="${Y(v)}" stroke="#e3b15c" stroke-width="${bw*0.28}" stroke-linecap="round"/><circle cx="${X(i)}" cy="${Y(v)}" r="2.6" fill="#e9e6df"/>`});
+    s+=`<line x1="${L}" x2="${W-L}" y1="${H-B}" y2="${H-B}" stroke="rgba(255,255,255,.25)"/></svg>`;
+    $("#vg",root).innerHTML=s;$("#vread",root).textContent=`辺の数：${cnt}`;
+  }
+  $("#vr",root).addEventListener("click",run);run();
+ },
+ kirman(root){
+  const N=100,T=3000;
+  root.innerHTML=wrap("最小の群れ行動モデル（Kirman型の簡易版）",
+   `<div id="kg"></div>${slider("ke",0.001,0.05,0.001,0.002,"ランダムに乗り換える確率 ε")}<div class="wctrl"><button id="kr">再実行</button></div>`,
+   "100人のエージェントが2つの意見（A/B）のどちらかをもちます。各ステップで、1人が確率εで独立に意見を替え、そうでなければ他のエージェントを1人選んで意見をまねます。εが小さいほど、一方に偏った状態が長く続きます。Kirman (1993) に着想を得た最小モデルで、特定の市場データの再現ではありません。");
+  const sl=$("#ke",root),out=$("#keo",root);
+  function run(){
+    const e=+sl.value;out.textContent=e.toFixed(3);
+    const st=new Uint8Array(N);for(let i=0;i<N;i++)st[i]=Math.random()<0.5?1:0;let n=st.reduce((a,b)=>a+b,0);const pts=[];
+    for(let t=0;t<T;t++){
+      const i=(Math.random()*N)|0;let ns;
+      if(Math.random()<e)ns=1-st[i];else{let j;do{j=(Math.random()*N)|0}while(j===i);ns=st[j]}
+      if(ns!==st[i]){n+=ns?1:-1;st[i]=ns}
+      if(t%6===0)pts.push([t,n/N]);
+    }
+    $("#kg",root).innerHTML=plot({xr:[0,T],yr:[0,1],xl:"時間（ステップ）",yl:"意見Aの割合",aria:"群れ行動モデルの時間変化",series:[{pts,color:"#e3b15c",w:1.2}]});
+  }
+  sl.addEventListener("input",run);$("#kr",root).addEventListener("click",run);run();
+ }
+};
+
+/* ============================================================
+   FAQ / 作業 / 限界
+   ============================================================ */
+const AUD={gen:"一般の方",other:"他分野の方",econ:"経済学部生"};
+let faqFilter="all",faqCur=0;
+function buildFAQ(){
+  const f=$("#qfilter");
+  [["all","すべて"],["gen","一般の方"],["other","他分野の方"],["econ","経済学部生"]].forEach(([k,t])=>{
+    const b=document.createElement("button");b.textContent=t;b.dataset.k=k;b.setAttribute("aria-pressed",k==="all");
+    b.addEventListener("click",()=>{faqFilter=k;$$("#qfilter button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.k===k));renderQList();
+      const vis=FAQ.map((q,i)=>i).filter(i=>faqFilter==="all"||FAQ[i].aud.indexOf(faqFilter)>=0);
+      if(vis.indexOf(faqCur)<0)showFAQ(vis[0]);else renderQList()});
+    f.appendChild(b);
+  });
+  renderQList();showFAQ(0);
+}
+function renderQList(){
+  const ql=$("#qlist");ql.innerHTML="";
+  FAQ.forEach((f,i)=>{
+    if(faqFilter!=="all"&&f.aud.indexOf(faqFilter)<0)return;
+    const b=document.createElement("button");b.className="qcard";b.setAttribute("role","tab");b.setAttribute("aria-selected",i===faqCur);b.dataset.i=i;
+    b.innerHTML=`<span class="n">Q${i+1}</span><span class="aud">${f.aud.map(a=>AUD[a]).join("・")}</span><span class="q">${f.q}</span>`;
+    b.addEventListener("click",()=>showFAQ(i,true));ql.appendChild(b);
+  });
+}
+function showFAQ(i,user){
+  faqCur=i;const f=FAQ[i];$$(".qcard").forEach(b=>b.setAttribute("aria-selected",+b.dataset.i===i));
+  const a=$("#acard");a.style.animation="none";a.offsetHeight;a.style.animation="";
+  a.innerHTML=`<div class="one">${f.one}</div>
+   <h4>ファクト</h4><ul>${f.facts.map(x=>`<li>${x}</li>`).join("")}</ul>
+   <h4>視点の転換</h4><p>${f.turn}</p>
+   <h4>そのまま言うなら</h4><blockquote>${f.say}</blockquote>
+   <div class="care"><b>言い過ぎないために　</b>${f.care}</div>`;
+  if(user&&matchMedia("(max-width:1100px)").matches){a.scrollIntoView({behavior:RM?"auto":"smooth",block:"start"})}
+}
+function icon(n){
+  if(n===1)return `<svg class="ic" viewBox="0 0 200 120" aria-hidden="true"><g fill="rgba(255,255,255,.12)"><rect x="20" y="70" width="14" height="30"/><rect x="42" y="50" width="14" height="50"/><rect x="64" y="62" width="14" height="38"/><rect x="86" y="34" width="14" height="66"/><rect x="108" y="56" width="14" height="44"/><rect x="130" y="24" width="14" height="76"/><rect x="152" y="46" width="14" height="54"/></g><polyline points="27,66 49,46 71,58 93,30 115,52 137,20 159,42" fill="none" stroke="#6cc4c0" stroke-width="1.6"/><g class="scan"><rect x="10" y="12" width="2" height="90" fill="#e3b15c" opacity=".8"/></g><line x1="14" y1="100" x2="186" y2="100" stroke="rgba(255,255,255,.25)"/></svg>`;
+  if(n===2){let d="";for(let r=0;r<5;r++)for(let c=0;c<12;c++){d+=`<circle class="ag" cx="${22+c*15}" cy="${20+r*20}" r="3.2" fill="${(r+c)%3===0?"#e3b15c":"#6cc4c0"}" style="animation-delay:${((r*12+c)*0.09).toFixed(2)}s"/>`}return `<svg class="ic" viewBox="0 0 200 120" aria-hidden="true">${d}</svg>`}
+  return `<svg class="ic" viewBox="0 0 200 120" aria-hidden="true"><text x="100" y="62" text-anchor="middle" font-family="Georgia,serif" font-size="30" fill="#e9e6df">∂P/∂t = ∂<tspan font-size="20" dy="-8">2</tspan><tspan dy="8">P/∂x</tspan><tspan font-size="20" dy="-8">2</tspan></text><path class="dr" d="M20,84 C60,84 70,100 100,92 S150,76 182,90" fill="none" stroke="#6cc4c0" stroke-width="1.5"/></svg>`;
+}
+function buildFlow(){
+  $("#flow").innerHTML=STEPS.map(s=>`<article class="step"><div class="no">${s.no}</div><h3>${s.t}</h3><div class="sh">${s.sub}</div>${icon(s.icon)}<p>${s.d}</p>
+   <dl><dt>具体例</dt><dd>${s.ex}</dd><dt>使う道具</dt><dd>${s.tool}</dd><dt>得られるもの</dt><dd>${s.out}</dd><dt>このステップの問い</dt><dd>${s.q}</dd></dl></article>`).join("");
+}
+function buildLims(){
+  $("#lims").innerHTML=LIMS.map(l=>`<section><h3>${l.h}</h3><p>${l.p}</p>${l.refs?`<div class="refs"><b>参考文献</b><br>${l.refs.join("<br>")}</div>`:""}</section>`).join("");
+}
+
+/* タブ */
+function showView(v){
+  $$("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));
+  $$(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
+  if(v==="map")startFlow();else cancelAnimationFrame(raf);
+  if(v!=="map")runCleanups();else renderPanel();
+  if(v!=="map"&&typeof dk!=="undefined"&&dk.id)closeDeck();
+  window.scrollTo({top:0});
+}
+$$("nav.tabs button").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.v)));
+
+/* ============================================================
+   スライドショー用のビジュアル
+   ============================================================ */
+function loopAnim(fn,fps){
+  if(RM){fn();return function(){}}
+  let on=true,last=0,id;
+  const f=t=>{if(!on)return;if(!fps||t-last>1000/fps){last=t;fn()}id=requestAnimationFrame(f)};
+  id=requestAnimationFrame(f);
+  return function(){on=false;cancelAnimationFrame(id)};
+}
+function pois(m){let L=Math.exp(-m),k=0,p=1;do{k++;p*=Math.random()}while(p>L&&k<30);return k-1}
+function ctrl(label,id,min,max,step,val){return `<div class="wctrl"><label for="${id}">${label}</label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><output>${(+val).toFixed(2)}</output></div>`}
+
+/* 群れの動き（Vicsek型） */
+function vVicsek(el){
+  el.innerHTML=`<canvas class="dkc" width="360" height="360"></canvas>${ctrl("ばらつき","vk",0,1,0.01,0.3)}<div class="wread"></div>`;
+  const cv=$("canvas",el),ctx=cv.getContext("2d"),sl=$("input",el),out=$("output",el),rd=$(".wread",el);
+  const N=130,R=0.14,V=0.012;const x=[],y=[],th=[];
+  for(let i=0;i<N;i++){x.push(Math.random());y.push(Math.random());th.push(Math.random()*6.2832)}
+  sl.addEventListener("input",()=>{out.textContent=(+sl.value).toFixed(2);if(RM)for(let k=0;k<40;k++)step()});
+  function step(){
+    const eta=+sl.value*Math.PI,nt=new Array(N);
+    for(let i=0;i<N;i++){let sx=0,sy=0;
+      for(let j=0;j<N;j++){let dx=Math.abs(x[i]-x[j]);if(dx>0.5)dx=1-dx;let dy=Math.abs(y[i]-y[j]);if(dy>0.5)dy=1-dy;
+        if(dx*dx+dy*dy<R*R){sx+=Math.cos(th[j]);sy+=Math.sin(th[j])}}
+      nt[i]=Math.atan2(sy,sx)+(Math.random()-0.5)*2*eta}
+    let cx=0,cy=0;
+    for(let i=0;i<N;i++){th[i]=nt[i];x[i]=(x[i]+V*Math.cos(th[i])+1)%1;y[i]=(y[i]+V*Math.sin(th[i])+1)%1;cx+=Math.cos(th[i]);cy+=Math.sin(th[i])}
+    ctx.clearRect(0,0,360,360);ctx.strokeStyle="#e3b15c";ctx.fillStyle="#e9e6df";ctx.lineWidth=1.4;
+    for(let i=0;i<N;i++){const px=x[i]*360,py=y[i]*360;ctx.beginPath();ctx.moveTo(px-Math.cos(th[i])*7,py-Math.sin(th[i])*7);ctx.lineTo(px,py);ctx.stroke();ctx.beginPath();ctx.arc(px,py,2.2,0,6.3);ctx.fill()}
+    const o=Math.sqrt(cx*cx+cy*cy)/N;
+    rd.textContent=`そろい具合：${o.toFixed(2)}（0＝バラバラ、1＝全員が同じ向き）`;
+  }
+  if(RM)for(let k=0;k<60;k++)step();
+  return loopAnim(step,30);
+}
+
+/* ディーラーの駆け引き（超簡略版） */
+function vDealers(el){
+  el.innerHTML=`<canvas class="dkc" width="440" height="260"></canvas><div class="wread">ティール＝買いたい人、琥珀＝売りたい人。条件が合うと取引が成立し、立場が入れ替わります。</div>`;
+  const cv=$("canvas",el),ctx=cv.getContext("2d");
+  const N=10;let p=100,yc=100,flash=0,trades=0;const q=[],s=[],c=[],hist=[100];
+  for(let i=0;i<N;i++){s.push(i<N/2?1:-1);q.push(p-s[i]*(0.4+Math.random()*1.4));c.push(0.03+Math.random()*0.07)}
+  function step(){
+    for(let i=0;i<N;i++)q[i]+=s[i]*c[i]*(0.4+Math.random()*1.2);
+    let bi=-1,si=-1;
+    for(let i=0;i<N;i++){if(s[i]>0&&(bi<0||q[i]>q[bi]))bi=i;if(s[i]<0&&(si<0||q[i]<q[si]))si=i}
+    if(bi>=0&&si>=0&&q[bi]>=q[si]){p=(q[bi]+q[si])/2;s[bi]=-1;q[bi]=p+0.3+Math.random()*1.2;s[si]=1;q[si]=p-0.3-Math.random()*1.2;flash=7;trades++}
+    hist.push(p);if(hist.length>220)hist.shift();
+    yc+=(p-yc)*0.03;
+    const H=260,half=3.5,ym=v=>H/2-(v-yc)*(H/2/half);
+    ctx.clearRect(0,0,440,H);
+    if(flash>0){ctx.fillStyle="rgba(227,177,92,"+(flash*0.02)+")";ctx.fillRect(0,0,190,H);flash--}
+    ctx.strokeStyle="rgba(255,255,255,.2)";ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(0,ym(p));ctx.lineTo(190,ym(p));ctx.stroke();ctx.setLineDash([]);
+    for(let i=0;i<N;i++){ctx.fillStyle=s[i]>0?"#6cc4c0":"#e3b15c";ctx.fillRect(14+i*17,ym(q[i])-3,13,6)}
+    ctx.strokeStyle="rgba(255,255,255,.15)";ctx.beginPath();ctx.moveTo(200,0);ctx.lineTo(200,H);ctx.stroke();
+    ctx.strokeStyle="#e9e6df";ctx.lineWidth=1.6;ctx.beginPath();
+    hist.forEach((v,k)=>{const X=205+k*(230/220),Y=ym(v);k?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.stroke();ctx.lineWidth=1;
+    ctx.fillStyle="#9aa1ad";ctx.font="11px sans-serif";ctx.fillText("価格の動き →",208,16);ctx.fillText("ディーラーの提示価格",14,16);
+  }
+  if(RM)for(let k=0;k<160;k++)step();
+  return loopAnim(()=>{step();step()},24);
+}
+
+/* ふつうの揺れ vs 現実っぽい揺れ */
+function vReturns(el){
+  el.innerHTML=`<div id="rt"></div><div class="wctrl"><button id="rb">もう一度つくる</button><span class="wread" id="rr"></span></div><div class="wcap">乱数で作った例です。実データではありません。</div>`;
+  function run(){
+    const n=250,g=[],t=[];let mx=0;
+    for(let i=0;i<n;i++){g.push([i,randn()]);const z=randn(),c=randn()**2+randn()**2+randn()**2;const v=z/Math.sqrt(c/3)/Math.sqrt(3);t.push([i,Math.max(-8,Math.min(8,v))]);mx=Math.max(mx,Math.abs(v))}
+    const o={xr:[0,n],yr:[-8,8],w:440,h:150};
+    $("#rt",el).innerHTML=plot({...o,yl:"ふつうの揺れ",aria:"正規分布の乱数",series:[{pts:g,color:"#9aa1ad",w:1}]})+plot({...o,xl:"時間",yl:"現実っぽい揺れ",aria:"裾の重い分布の乱数",series:[{pts:t,color:"#e3b15c",w:1}]});
+    $("#rr",el).textContent=`下のグラフでいちばん大きな揺れ：約${mx.toFixed(1)}`;
+  }
+  $("#rb",el).addEventListener("click",run);run();
+}
+
+/* 話題の波 */
+function vBursts(el){
+  const a=[],b=[];
+  for(let t=0;t<=60;t+=0.5){
+    a.push([t,t<8?0.03:1/(1+(t-8)/2)]);
+    b.push([t,t<=25?0.03+0.97*Math.pow(t/25,2):Math.max(0.03,1/(1+(t-25)/6))]);
+  }
+  el.innerHTML=`<div class="widget" style="margin:0"><div class="wt">話題の盛り上がりの2つのかたち（模式図）</div>`+plot({xr:[0,60],yr:[0,1.1],xl:"時間",yl:"盛り上がり",aria:"話題の立ち上がりと減衰の模式図",lg:"mr",series:[{pts:a,color:"#e3b15c",name:"急に立ち上がる話題",w:2},{pts:b,color:"#6cc4c0",name:"じわじわ育つ話題",w:2}]})+`<div class="wcap">急に出てくる話題（ニュース速報など）と、口コミでじわじわ育つ話題では、立ち上がり方が違うと報告されています。</div></div>`;
+}
+
+/* 連鎖（分岐過程） */
+function vCascade(el){
+  el.innerHTML=`<div id="cs"></div>${ctrl("1人が伝える人数の平均 m","cm",0.4,1.5,0.05,0.9)}<div class="wctrl"><button id="cb">もう一度</button><span class="wread" id="cr"></span></div>`;
+  const sl=$("input",el),out=$("output",el);
+  function run(){
+    const m=+sl.value;out.textContent=m.toFixed(2);
+    const W=440,H=240,gens=[[0]],pos={0:{x:W/2,y:18}},edges=[];let total=1,id=1;
+    for(let g=0;g<7&&total<260;g++){
+      const next=[];
+      gens[g].forEach(pid=>{const k=pois(m);for(let c=0;c<k&&total<260;c++){const nid=id++;next.push(nid);edges.push([pid,nid]);total++}});
+      if(!next.length)break;gens.push(next);
+      next.forEach((nid,i)=>{pos[nid]={x:(i+0.5)/next.length*(W-30)+15,y:18+(g+1)*32}});
+    }
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="話題が伝わっていく連鎖の図">`;
+    edges.forEach(([a,b])=>{s+=`<line x1="${pos[a].x}" y1="${pos[a].y}" x2="${pos[b].x}" y2="${pos[b].y}" stroke="rgba(108,196,192,.5)"/>`});
+    Object.keys(pos).forEach(k=>{s+=`<circle cx="${pos[k].x}" cy="${pos[k].y}" r="${total>120?2.5:4}" fill="${k==0?"#e3b15c":"#e9e6df"}"/>`});
+    $("#cs",el).innerHTML=s+"</svg>";
+    $("#cr",el).textContent=`話題にした人の合計：${total}${total>=260?"人以上（表示はここまで）":"人"}　${m<1?"（m＜1：途中で止まりやすい）":m>1?"（m＞1：広がり続けやすい）":"（m＝1：ちょうど境目）"}`;
+  }
+  sl.addEventListener("input",run);$("#cb",el).addEventListener("click",run);run();
+}
+
+/* 世論のまねっこ（voter model） */
+function vVoter(el){
+  const L=48;
+  el.innerHTML=`<canvas class="dkc px" width="${L}" height="${L}"></canvas>${ctrl("自分で意見を変える確率 ε","ve",0,0.02,0.002,0)}<div class="wctrl"><button id="vb">リセット</button><span class="wread"></span></div>`;
+  const cv=$("canvas",el),ctx=cv.getContext("2d"),img=ctx.createImageData(L,L),sl=$("input",el),out=$("output",el),rd=$(".wread",el);
+  let a=new Uint8Array(L*L);
+  function init(){for(let i=0;i<a.length;i++)a[i]=Math.random()<0.5?1:0}init();
+  $("#vb",el).addEventListener("click",init);
+  sl.addEventListener("input",()=>{out.textContent=(+sl.value).toFixed(3)});out.textContent="0.000";
+  const dd=[[1,0],[-1,0],[0,1],[0,-1]];
+  function step(){
+    const e=+sl.value;
+    for(let n=0;n<500;n++){
+      const x=(Math.random()*L)|0,y=(Math.random()*L)|0,i=y*L+x;
+      if(Math.random()<e){a[i]=1-a[i];continue}
+      const d=dd[(Math.random()*4)|0];a[i]=a[((y+d[1]+L)%L)*L+((x+d[0]+L)%L)];
+    }
+    let c=0;for(let i=0;i<a.length;i++){c+=a[i];const v=a[i];img.data[4*i]=v?233:20;img.data[4*i+1]=v?230:32;img.data[4*i+2]=v?223:44;img.data[4*i+3]=255;if(v){img.data[4*i]=227;img.data[4*i+1]=177;img.data[4*i+2]=92}else{img.data[4*i]=40;img.data[4*i+1]=70;img.data[4*i+2]=82}}
+    ctx.putImageData(img,0,0);
+    rd.textContent=`黄色の意見の人：${(c/a.length*100).toFixed(0)}%`;
+  }
+  if(RM)for(let k=0;k<80;k++)step();
+  return loopAnim(step,20);
+}
+
+/* 近い意見の人としか話さない（Deffuant型） */
+function vDeffuant(el){
+  el.innerHTML=`<canvas class="dkc" width="400" height="240"></canvas>${ctrl("信頼する範囲 d","vd",0.05,0.6,0.01,0.2)}<div class="wread"></div><div class="wcap">横軸は時間、縦軸は意見（0〜1）。点の集まりが、意見のグループです。</div>`;
+  const cv=$("canvas",el),ctx=cv.getContext("2d"),sl=$("input",el),out=$("output",el),rd=$(".wread",el);
+  function run(){
+    const d=+sl.value,N=120,steps=14000,mu=0.5;out.textContent=d.toFixed(2);
+    const x=Array.from({length:N},()=>Math.random());
+    ctx.clearRect(0,0,400,240);ctx.fillStyle="rgba(227,177,92,.55)";
+    for(let t=0;t<steps;t++){
+      const i=(Math.random()*N)|0,j=(Math.random()*N)|0;
+      if(i!==j&&Math.abs(x[i]-x[j])<d){const xi=x[i],xj=x[j];x[i]=xi+mu*(xj-xi);x[j]=xj+mu*(xi-xj)}
+      if(t%70===0){const X=t/steps*398;for(let k=0;k<N;k++)ctx.fillRect(X,238-x[k]*236,2,2)}
+    }
+    const sx=x.slice().sort((a,b)=>a-b);let groups=0,cur=1;
+    for(let k=1;k<N;k++){if(sx[k]-sx[k-1]>0.03){if(cur>=6)groups++;cur=1}else cur++}
+    if(cur>=6)groups++;
+    rd.textContent=`最後に残った大きなグループ：おおよそ${groups}つ`;
+  }
+  sl.addEventListener("input",run);run();
+}
+
+/* 渋滞（Nagel–Schreckenberg） */
+function vTraffic(el){
+  const L=160,H=110,VM=5,P=0.25;
+  el.innerHTML=`<canvas class="dkc px" width="${L}" height="${H}" style="max-width:440px"></canvas>${ctrl("車の混み具合（密度）","vt",0.05,0.6,0.01,0.2)}<div class="wread">黄色＝止まっている車、ティール＝動いている車。上から下へ時間が進みます。</div>`;
+  const cv=$("canvas",el),ctx=cv.getContext("2d"),img=ctx.createImageData(L,H),sl=$("input",el),out=$("output",el);
+  let pos,vel,rows;
+  function init(){
+    const rho=+sl.value;out.textContent=rho.toFixed(2);
+    const n=Math.max(2,Math.round(rho*L)),set=new Set();
+    while(set.size<n)set.add((Math.random()*L)|0);
+    pos=[...set].sort((a,b)=>a-b);vel=pos.map(()=>0);
+    rows=[];for(let r=0;r<H;r++)rows.push(new Uint8Array(L));
+  }
+  sl.addEventListener("input",()=>{init();if(RM)for(let k=0;k<H+20;k++)step()});init();
+  function step(){
+    const n=pos.length,nv=new Array(n);
+    for(let i=0;i<n;i++){
+      const gap=(pos[(i+1)%n]-pos[i]-1+L)%L;
+      let v=Math.min(vel[i]+1,VM);v=Math.min(v,gap);if(v>0&&Math.random()<P)v--;nv[i]=v;
+    }
+    const row=new Uint8Array(L);
+    for(let i=0;i<n;i++){vel[i]=nv[i];pos[i]=(pos[i]+vel[i])%L;row[pos[i]]=vel[i]===0?2:1}
+    rows.unshift(row);rows.pop();
+    for(let r=0;r<H;r++)for(let k=0;k<L;k++){const v=rows[r][k],o=4*(r*L+k);
+      if(v===0){img.data[o]=13;img.data[o+1]=16;img.data[o+2]=22}else if(v===1){img.data[o]=108;img.data[o+1]=196;img.data[o+2]=192}else{img.data[o]=227;img.data[o+1]=177;img.data[o+2]=92}
+      img.data[o+3]=255}
+    ctx.putImageData(img,0,0);
+  }
+  if(RM)for(let k=0;k<H+40;k++)step();
+  return loopAnim(step,18);
+}
+
+/* 都市の大きさ：ジップ型 vs ふつうの分布 */
+function vZipf(el){
+  const z=[],g=[];
+  const ns=Array.from({length:200},()=>Math.max(5,100+25*randn())).sort((a,b)=>b-a);
+  for(let r=1;r<=200;r++){z.push([r,1000/r]);g.push([r,ns[r-1]])}
+  el.innerHTML=`<div class="widget" style="margin:0"><div class="wt">大きさの順位と大きさ（模式図）</div>`+plot({xlog:true,ylog:true,xr:[1,200],yr:[1,2000],ystep:1,lg:"bl",xl:"順位（1位が最大）",yl:"大きさ",aria:"ジップ型とふつうの分布の比較",series:[{pts:z,color:"#e3b15c",name:"ジップ型（べき）",w:2},{pts:g,color:"#9aa1ad",name:"ふつうの分布",w:2}]})+`<div class="wcap">黄の線は、1位が2位の約2倍、3位の約3倍…という形。灰色は、ほとんどが同じくらいの大きさになる場合です。例示であり、実データではありません。</div></div>`;
+}
+
+/* 小さな静的ビジュアル */
+function vCards3(el){
+  el.innerHTML=`<div class="mini3"><div><span class="big">📈</span>金融市場<br><small style="color:var(--muted)">暴落・バブル</small></div><div><span class="big">💬</span>流行・世論<br><small style="color:var(--muted)">バズ・意見の分断</small></div><div><span class="big">🚗</span>社会システム<br><small style="color:var(--muted)">渋滞・感染症</small></div></div>`;
+}
+function vSteps(el){
+  el.innerHTML=`<div class="stepv"><div><b>STEP 1</b><span>データで観察する<br><small style="color:var(--muted)">大量のデータから規則性をさがす</small></span></div><div><b>STEP 2</b><span>パソコンで仮想実験する<br><small style="color:var(--muted)">単純なルールの仮想社会を動かす</small></span></div><div><b>STEP 3</b><span>数式でまとめる<br><small style="color:var(--muted)">なぜそうなるかを説明する</small></span></div><div style="justify-content:center;color:var(--muted);font-size:13px">↺ 何度もぐるぐる回します</div></div>`;
+}
+function vJump(el){
+  el.innerHTML=`<div class="jump"><button data-d="fin">📈 金融の経済物理学 →</button><button data-d="trend">💬 流行・世論のダイナミクス →</button><button data-d="soc">🚗 社会システムと集団現象 →</button></div>`;
+  $$("button",el).forEach(b=>b.addEventListener("click",()=>openDeck(b.dataset.d)));
+}
+function vQuote(el){
+  el.innerHTML=`<div class="bigq">分かったこと と 分かっていないこと を分ける。<br>そして、データで確かめる。</div>`;
+}
+function vUses(el){
+  el.innerHTML=`<div class="stepv"><div><b>リスク</b><span>荒れやすさや、極端な損失の起こりやすさを見積もる</span></div><div><b>ルール</b><span>急な値動きを抑える仕組みが効くかを調べる</span></div><div><b>理解</b><span>なぜ連鎖して大きく動くのかを探る</span></div></div>`;
+}
+function vRecap(el,items){
+  el.innerHTML=`<div class="stepv">${items.map((t,i)=>`<div><b>${i+1}</b><span>${t}</span></div>`).join("")}</div>`;
+}
+
+/* ============================================================
+   デッキ定義
+   ============================================================ */
+const DECKS={
+core:{title:"3分でわかる 経済・社会物理学",blurb:"まずここから。「人が集まると何が起きるの？」を、動く図で体験します。",slides:[
+ {k:"はじめに",t:"人が集まると、不思議なことが起きる",p:"魚や鳥の群れには、リーダーがいなくても、みんなで同じ向きに動くことがあります。ルールは「近くの仲間に合わせる」だけです。それでも、全体では大きなまとまりが生まれます。右の「ばらつき」を動かして、まとまりが消える様子を見てください。",note:"物理学者が作った有名な簡単モデル（Vicsek らのモデル、1995年）に着想を得た簡易版です。",v:vVicsek},
+ {k:"つながり",t:"同じことが、人間社会でも",p:"一人ひとりは、自分の判断で動いているだけです。でも、集まると「バブル」「暴落」「SNSのバズ」「渋滞」「感染症の流行」のような、全体としての現象が現れます。経済・社会物理学は、この「集まったときの法則」を、物理の考え方とデータで調べる学問です。",v:vCards3},
+ {k:"やり方",t:"どうやって調べるの？",p:"<ul><li>データで観察して、くり返し出てくる特徴を探す</li><li>パソコンで仮想実験して、同じ特徴が出るか試す</li><li>数式でまとめて、なぜそうなるかを説明する</li></ul>この3つを、何度もぐるぐる回します。",v:vSteps},
+ {k:"3つの分野",t:"3つの主な分野",p:"金融、流行・世論、社会システム。どれもスライドショーで、動く図を見ながら学べます。気になるものを選んでください。",v:vJump},
+ {k:"大事な注意",t:"ひとつだけ、大事な注意",p:"この分野は、「経済や社会を物理法則で完全に説明できる」と言っているわけではありません。分かっていないことが多く、批判もあります。だからこそ、分かったことと分かっていないことを分けて、データで確かめることを大切にしています。",v:vQuote}
+]},
+fin:{title:"金融の経済物理学",blurb:"株価はなぜ、ときどき大荒れするの？ 売り買いの駆け引きから考えます。",slides:[
+ {k:"1 / 6",t:"株価は「人の駆け引き」でできている",p:"株価や為替は、「買いたい人」と「売りたい人」の取引が成立するたびに動きます。つまり市場は、大勢のディーラー（売買する人）の駆け引きの集まりです。右の図は、それをうんと単純にした動きです。条件が合うと取引が成立して、価格（右の白い線）が動きます。",note:"ディーラーモデル（山田・高安らの研究）に着想を得た超簡略版です。実際のモデルとは異なります。",v:vDealers},
+ {k:"2 / 6",t:"ふだんは静か、ときどき大荒れ",p:"実際の値動きは、ほとんどの日は小さな上下です。でも、ごくまれに大きく動きます。上は「ふつうの揺れ」の例、下は「現実っぽい揺れ」の例です。下には、ときどき大きなジャンプが混ざります。「もう一度つくる」で何回か見てみてください。",v:vReturns},
+ {k:"3 / 6",t:"「まれ」は、思ったより起きる",p:"大きな揺れが起きる確率をグラフにすると、ふつうの揺れ（灰色）は急に小さくなります。でも、現実の値動きに近いべき乗則（黄色）は、ゆっくりしか小さくなりません。だから、2008年の金融危機のような大変動も、「ありえない」ではなく「まれだけど起こりうる」ものとして扱う必要があります。",v:el=>WIDGETS.tail(el)},
+ {k:"4 / 6",t:"PUCKモデル：ゴムひもでつながれた価格",p:"価格が「最近の平均」から離れたとき、引き戻す力が働くのか、さらに離れる力が働くのか。それを1本の数字（b）で表すのがPUCKモデルです。スライダーを動かして、価格（黄）と平均（青緑の破線）の動きの違いを見てください。下のグラフでは、引き戻す力があると、短い時間では動きが小さく、長い時間では普通のランダムな動きに戻る様子も見られます。",note:"論文（Takayasu ほか, 2006）の式を自分のコードで計算した模式図です。実データではありません。",v:el=>WIDGETS.puck(el)},
+ {k:"5 / 6",t:"何の役に立つの？",p:"暴落の日を当てるためではなく、リスクをきちんと知り、ルールを考え、仕組みを理解するために使います。",v:vUses},
+ {k:"6 / 6",t:"まとめ",p:"市場は「人の駆け引きの集まり」。ふだんは小さく、ときどき大きく動きます。ディーラーモデルやPUCKは、その仕組みを探る道具です。「暴落を予測する」研究ではありません。",v:el=>vRecap(el,["市場は人の駆け引きの集まり","ふだんは小さく、ときどき大きく動く","その仕組みを探る道具がモデル","暴落の日を当てる研究ではない"])}
+]},
+trend:{title:"流行・世論のダイナミクス",blurb:"バズはどう広がって、どう消える？ 意見はなぜまとまったり割れたりする？",slides:[
+ {k:"1 / 6",t:"話題には「波」がある",p:"ニュースや流行語は、急に広まって、だんだん静かになります。この立ち上がりと減り方のパターンを、動画の再生数などのデータから調べます。",v:vBursts},
+ {k:"2 / 6",t:"減り方には、2つのタイプ",p:"急に静かになる「指数的」な減り方と、長く尾を引く「べき的」な減り方があります。両対数のグラフでは、べき的な減り方が直線になります。実際のデータでは、話題が長く尾を引くことが報告されています。",v:el=>WIDGETS.decay(el)},
+ {k:"3 / 6",t:"なぜ尾を引くの？「連鎖」のしくみ",p:"誰かが話題にすると、それを見た人がまた話題にします。この連鎖で、1つの話題が次の話題を生みます。「1人が平均m人に伝える」とすると、mが1より小さければ連鎖は途中で止まり、1より大きければ広がり続けます。スライダーで確かめてください。",note:"分岐過程の簡易シミュレーションです。実際の拡散はもっと複雑です。",v:vCascade},
+ {k:"4 / 6",t:"世論：まわりに合わせる",p:"黄色と青緑の、2つの意見があります。ランダムに選ばれた人が、隣の人の意見をまねします。ルールはこれだけです。それでも、同じ意見のかたまりが育っていきます。「自分で意見を変える確率」を上げると、どうなるでしょう。",note:"voter model（投票者モデル）の簡易版です。",v:vVoter},
+ {k:"5 / 6",t:"近い意見の人としか話さないと？",p:"人は、意見が近い人の話しか聞かないことがあります。「信頼する範囲 d」を狭くすると、意見がいくつかのグループに分かれます。広くすると、一つにまとまりやすくなります。分断が生まれる条件を、数理モデルで調べます。",note:"有界信頼モデル（Deffuant 型）の簡易版です。",v:vDeffuant},
+ {k:"6 / 6",t:"まとめ",p:"話題は、連鎖しながら広がり、長く尾を引くことがあります。意見は、まわりの影響で、まとまったり、割れたりします。それを、単純なルールの数理モデルで探ります。",v:el=>vRecap(el,["話題には、立ち上がりと減り方のパターンがある","連鎖の強さ（m）が、広がるかどうかの境目","まねる・近い人だけ聞く、で意見が変わる","現実はもっと複雑。モデルは見方の1つ"])}
+]},
+soc:{title:"社会システムと集団現象",blurb:"渋滞、感染症、都市の大きさ。バラバラに見えて、同じ形が隠れています。",slides:[
+ {k:"1 / 5",t:"バラバラに見えて、同じ形",p:"感染症の広がり、渋滞、都市の大きさ。一見ちがいますが、「たくさんの人が影響し合う」「ある条件を超えると急に変わる」という共通点があります。",v:vCards3},
+ {k:"2 / 5",t:"感染症：1人が何人にうつす？",p:"1人が平均で何人にうつすか（R₀）が1より大きいと、流行が広がります。1以下なら収まります。スライダーを動かして、感染する人の割合がどう変わるかを見てください。",v:el=>WIDGETS.sir(el)},
+ {k:"3 / 5",t:"渋滞：何も起きていないのに起きる",p:"車がほぼ同じ速さで走っていても、誰かがちょっとブレーキを踏むと、後ろの車が次々とブレーキを踏みます。この「ブレーキの波」が、後ろ向きに伝わって渋滞になります。車の密度を上げると、渋滞が自然に生まれます。",note:"Nagel–Schreckenberg モデル（1992年）の簡易版です。",v:vTraffic},
+ {k:"4 / 5",t:"都市や会社の大きさ：ケタ違いが混ざる",p:"都市の人口や会社の大きさは、ほとんどが小さく、少数だけがケタ違いに大きい、という偏りがあります（ジップ則に近いとされます）。もし大きさが「ふつうの分布」なら、こうはなりません。",v:vZipf},
+ {k:"5 / 5",t:"まとめ",p:"感染症、渋滞、都市の大きさ。ちがう現象に、共通する数理が見つかります。ただし、モデルは単純化です。現実に使うときは、何を省いたかを確かめます。",v:el=>vRecap(el,["感染症：R₀が1を超えると広がる","渋滞：密度が上がると自然に発生する","大きさの偏り：べき乗則に近い形","モデルは単純化。省いたものを確かめる"])}
+]}
+};
+const DECK_ORDER=["core","fin","trend","soc"];
+
+/* ============================================================
+   スライドショー本体
+   ============================================================ */
+const dk={id:null,i:0,stop:null,focus:null};
+function dkClean(){if(dk.stop){try{dk.stop()}catch(e){}dk.stop=null}}
+function openDeck(id,i){
+  dkClean();
+  if(!dk.id)dk.focus=document.activeElement;
+  dk.id=id;dk.i=i||0;
+  $("#deck").classList.add("on");document.body.style.overflow="hidden";
+  $("#dk-title").textContent=DECKS[id].title;
+  dkGo(dk.i);$("#dk-x").focus();
+}
+function closeDeck(){
+  dkClean();dk.id=null;$("#deck").classList.remove("on");document.body.style.overflow="";
+  if(dk.focus&&dk.focus.focus)try{dk.focus.focus()}catch(e){}
+}
+function dkGo(i){
+  const d=DECKS[dk.id],n=d.slides.length;
+  i=Math.max(0,Math.min(n-1,i));dk.i=i;dkClean();
+  const s=d.slides[i],vis=$("#dk-vis");vis.innerHTML="";
+  $("#dk-txt").innerHTML=`<div class="k">${s.k}</div><h2>${s.t}</h2><div class="p">${s.p}</div>${s.note?`<div class="dnote">${s.note}</div>`:""}`;
+  $("#dk-count").textContent=(i+1)+" / "+n;
+  $("#dk-dots").innerHTML=d.slides.map((_,k)=>`<i class="${k===i?"on":""}" data-k="${k}"></i>`).join("");
+  $("#dk-prev").disabled=(i===0);
+  $("#dk-next").textContent=(i===n-1)?"完了 ✓":"次へ →";
+  try{const r=s.v(vis);if(typeof r==="function")dk.stop=r}catch(e){vis.innerHTML="<p style='color:#d8c9a6'>この図を表示できませんでした。</p>"}
+  $("#deck").scrollTop=0;
+}
+$("#dk-x").addEventListener("click",closeDeck);
+$("#dk-prev").addEventListener("click",()=>dkGo(dk.i-1));
+$("#dk-next").addEventListener("click",()=>{const n=DECKS[dk.id].slides.length;if(dk.i>=n-1)closeDeck();else dkGo(dk.i+1)});
+$("#dk-dots").addEventListener("click",e=>{const k=e.target.dataset&&e.target.dataset.k;if(k!=null)dkGo(+k)});
+document.addEventListener("keydown",e=>{
+  if(!dk.id)return;
+  if(e.key==="Escape")closeDeck();
+  else if(e.key==="ArrowRight"&&e.target.tagName!=="INPUT")$("#dk-next").click();
+  else if(e.key==="ArrowLeft"&&e.target.tagName!=="INPUT")dkGo(dk.i-1);
+});
+(function(){let sx=null;const b=$("#deck");
+  b.addEventListener("touchstart",e=>{sx=(e.target.closest("canvas,input,svg"))?null:e.touches[0].clientX},{passive:true});
+  b.addEventListener("touchend",e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>70){if(dx<0)$("#dk-next").click();else dkGo(dk.i-1)}sx=null},{passive:true});
+})();
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-deck]");if(b)openDeck(b.dataset.deck)});
+
+/* スライド一覧 */
+function buildSlides(){
+  $("#deckcards").innerHTML=DECK_ORDER.map((id,i)=>{const d=DECKS[id];return `<button class="dcard" data-deck="${id}"><span class="m">DECK ${i+1} ・ ${d.slides.length}枚 ・ 約${id==="core"?3:2}分</span><h3>${d.title}</h3><p>${d.blurb}</p><span class="go">▶ はじめる</span></button>`}).join("");
+}
+
+/* ============================================================
+   用語ミニ辞典 と 年表
+   ============================================================ */
+const GLOSS=[
+["パーティクルフィルタ","particle filter","観測できない状態（たとえば市場の「安定さ」）を、たくさんの“仮説の粒子”を使って1ステップずつ推定していく方法。新しいデータが来るたびに、当たりに近い粒子を増やしていきます。"],
+["金融ランジュバン方程式","financial Langevin equation","高頻度トレーダーのトレンドフォローと取引のたびに起きるジグザグを組み合わせて、次の価格変化を表す式（Kanazawa ほか, 2018）。物理のブラウン運動の式に対応します。"],
+["経済物理学","econophysics","経済や金融の現象を、物理の考え方とデータ解析で調べる分野。1990年代半ばごろから研究が増えました。"],
+["社会物理学","sociophysics","世論や流行など、社会の現象を、同じように物理の考え方で調べる分野。"],
+["複雑系","complex system","たくさんの要素が影響し合い、全体が単純な足し算では分からないふるまいをする仕組み。"],
+["エージェント","agent","シミュレーションの中で、自分のルールで動く登場人物。人・会社・ロボットなど。"],
+["創発","emergence","1つ1つにはない性質が、集まったときに全体として現れること。"],
+["粗視化","coarse-graining","細かい部分を平均してまとめ、全体の性質に注目する見方。"],
+["正規分布","normal distribution","釣り鐘型の分布。平均の近くに集まり、極端な値はほとんど出ません。"],
+["べき乗則","power law","大きな値の起きる確率が、ゆっくりしか小さくならない形。両対数グラフで直線になります。"],
+["ファットテール（裾が重い）","fat tail","極端な値が、正規分布より起きやすい性質。"],
+["ボラティリティ","volatility","価格の変動の大きさ。荒れ具合のこと。"],
+["ボラティリティ・クラスタリング","volatility clustering","荒れた日の後は荒れやすい、というように、変動の大きさが続く傾向。"],
+["フラッシュ・クラッシュ","flash crash","2010年5月6日の米国市場のように、短時間で価格が急落する現象。"],
+["stylized facts（経験則）","stylized facts","多くの市場で共通して見られる、統計的な特徴。"],
+["ディーラーモデル","dealer model","売買する人たちの値付けのルールから、価格の動きを再現・説明するモデル。"],
+["PUCKモデル","PUCK model","価格が自分の移動平均を中心にした力を受けて動くとして、その力の強さをデータから測るモデル。"],
+["移動平均","moving average","直近の一定期間の平均。"],
+["ランダムウォーク","random walk","一歩ごとに、ランダムな向きに動く動き。"],
+["ブラウン運動","Brownian motion","水に浮かぶ小さな粒が、不規則に動く現象。数学的にはランダムウォークの極限です。"],
+["確率過程","stochastic process","時間とともにランダムに変わる量を扱う数学。"],
+["マスター方程式","master equation","状態が確率的に切り替わるとき、各状態にいる確率の時間変化を表す式。"],
+["ランジュバン方程式","Langevin equation","ランダムな力を受けた動きを表す式。"],
+["Fokker–Planck方程式","Fokker–Planck equation","ランダムな動きの、確率分布の時間変化を表す式。"],
+["相転移","phase transition","条件が少し変わると、全体の状態が切り替わる現象。水が氷になるなど。"],
+["臨界現象","critical phenomena","相転移の境目で、あらゆる大きさの変動が起きる現象。"],
+["パーコレーション","percolation","つながりが一定の割合を超えると、全体がつながる現象。"],
+["Isingモデル","Ising model","上向きか下向きかの2状態の粒が、隣と揃おうとするモデル。相転移の代表例。"],
+["SIRモデル","SIR model","感染症を、未感染・感染中・回復の3グループで表す最も単純なモデル。"],
+["基本再生産数 R₀","basic reproduction number","1人の感染者が、平均で何人にうつすか。1を超えると流行が広がります。"],
+["スケールフリー・ネットワーク","scale-free network","ごく少数の、ものすごくつながりの多い「ハブ」がある形のネットワーク。"],
+["可視性グラフ","visibility graph","時系列を、「見える」点どうしを線で結んでネットワークに変換したもの。"],
+["エージェントベース・モデル","agent-based model","たくさんのエージェントを動かして、全体の現象を調べるシミュレーション。"],
+["モンテカルロ法","Monte Carlo method","乱数を使って、確率的な計算やシミュレーションをする方法。"],
+["ティックデータ","tick data","取引1回ごとの記録。数千万〜億件になることもあります。"],
+["効率的市場仮説","efficient market hypothesis","価格には入手できる情報がすでに反映されていて、継続的に勝つのは難しい、という考え方。"],
+["Hawkes過程","Hawkes process","1つの出来事が、次の出来事を起こしやすくする（連鎖する）確率過程。"],
+["voter model（投票者モデル）","voter model","隣の人の意見をまねする、という単純なルールで意見の広がりを調べるモデル。"],
+["有界信頼モデル","bounded confidence model","意見が近い人とだけ影響し合う、というルールのモデル。"],
+["ジップ則","Zipf's law","順位が下がるにつれて、大きさが順位に反比例して小さくなる傾向。都市人口などで近似的に見られるとされます。"],
+["マーケット・マイクロストラクチャー","market microstructure","注文や取引のルールが、価格のでき方にどう影響するかを調べる分野。"],
+["GARCH","GARCH","変動の大きさが時間とともに変わることを表す、計量ファイナンスの代表的なモデル。"]
+];
+const TL=[
+["1900年","Bachelier が博士論文『投機の理論』で、株価の変動をブラウン運動で表しました。"],
+["1905年","アインシュタインがブラウン運動の論文を発表しました。"],
+["1963年","Mandelbrot が、価格の変化は正規分布より裾が重いことを指摘しました。"],
+["1990年代半ば","物理学者による金融データの研究が増え、econophysics と呼ばれるようになりました。"],
+["1995年","Vicsek らが、群れの動きの簡単なモデルを発表しました。"],
+["1999年ごろ","Mantegna と Stanley が、経済物理学の教科書を出版しました。"],
+["2006年","Gallegati らが、経済物理学への懸念を示す論文を発表しました。"],
+["2000年代後半","高安らのグループが、ディーラーモデルの理論研究を発表しました。"],
+["2008年","世界金融危機（リーマン・ショック）が起きました。"],
+["2009年","Farmer と Foley が、エージェントベース・モデルの必要性を論じました。"],
+["2010年5月","米国市場でフラッシュ・クラッシュが起きました。"],
+["2014年","Yura らが、パーティクルフィルタでPUCKの係数 b を1ティックずつ推定する方法を発表し、2011年の震災時のドル円に適用しました。"],
+["2018年","Kanazawa らが、高頻度トレーダーの微視的な動きから、注文板のボルツマン型方程式と価格のランジュバン型方程式を導きました。"],
+["2019年","Bouchaud が、経済物理学の30年を振り返る論文を発表しました。"]
+];
+function buildGloss(){
+  const inp=$("#gq"),list=$("#glist");
+  function render(){
+    const q=inp.value.trim().toLowerCase();
+    const items=GLOSS.filter(g=>!q||(g[0]+g[1]+g[2]).toLowerCase().indexOf(q)>=0);
+    list.innerHTML=items.length?items.map(g=>`<div class="gitem"><h4>${g[0]}<small>${g[1]}</small></h4><p>${g[2]}</p></div>`).join(""):`<p style="color:var(--muted)">見つかりませんでした。別の言葉で探してみてください。</p>`;
+  }
+  inp.addEventListener("input",render);render();
+  $("#tl").innerHTML=`<h3>年表：経済物理学のあゆみ</h3><ol>${TL.map(t=>`<li><b>${t[0]}</b>${t[1]}</li>`).join("")}</ol>`;
+}
+
+buildMap();buildFAQ();buildFlow();buildLims();buildSlides();buildGloss();
+select("core");startFlow();
+(function(){const sc=$(".mapscroll");if(sc.scrollWidth>sc.clientWidth)sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2})();
+</script>
+<script>
+/* オフライン対応（https または localhost で開いたときだけ有効。file:// では何もしません） */
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
+  window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
+}
+</script>
+</body>
+</html>
